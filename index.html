@@ -124,6 +124,8 @@ button.gl{padding:12px;border:0;border-radius:38px}.gl small{font-size:15px;opac
 #brech{position:absolute;inset:0;overflow:hidden;filter:url(#linse-klein)}#brille.auf #brech{filter:url(#linse-gross)}
 #welt{position:absolute;left:calc(50% - 566.5px);top:-8px;width:1133px;height:744px}
 #streifen{position:absolute;inset:0}
+/* Safari verzerrt nicht, wenn in der Kopie eigene Grafikebenen liegen (Milchglas, Animationen): darum dort abschalten */
+#streifen *,#streifen *::before,#streifen *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:auto!important;animation:none!important}
 #insel>div{position:absolute;left:0;right:0;top:0;transition:opacity .2s}
 #insel button{border:0;background:none;color:inherit;padding:0;text-shadow:inherit}
 #insel button svg{fill:currentColor;margin:auto}
@@ -135,6 +137,7 @@ button.gl{padding:12px;border:0;border-radius:38px}.gl small{font-size:15px;opac
 #insel .kopf{display:flex;gap:12px;align-items:center;height:52px}#insel .kopf .bild{width:52px;height:52px;border-radius:14px}
 #insel .text{min-width:0;flex:1;white-space:nowrap}#insel .text b,#insel .text span{display:block;overflow:hidden;text-overflow:ellipsis}#insel .text b{font-size:17px}#insel .text span{font-size:14px;opacity:.65}
 #insel .leiste,#insel .laut{display:flex;align-items:center;gap:8px;font-size:12px;font-variant-numeric:tabular-nums}#insel .leiste{margin-top:8px}
+#insel .laut svg.ton{flex:none;height:19px;color:#fff;fill:#fff;filter:drop-shadow(0 0 2px #0008)}
 #insel input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:24px;margin:0;background:none}
 #insel input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,currentColor var(--v,0%),#8886 var(--v,0%))}
 #insel input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;margin-top:-4px;border-radius:50%;background:currentColor}
@@ -179,6 +182,14 @@ button.gl{padding:12px;border:0;border-radius:38px}.gl small{font-size:15px;opac
 #cc .regler svg{position:absolute;left:50%;bottom:20px;translate:-50% 0;width:40px;height:40px;color:#888;pointer-events:none}
 #dunkel,#warm{position:fixed;inset:0;pointer-events:none;z-index:30}#dunkel{background:#000;opacity:0}#warm{background:#ff8a1e;mix-blend-mode:multiply;opacity:.35;display:none}
 #alarm{position:fixed;inset:0;z-index:31;display:none;flex-direction:column;align-items:center;justify-content:center;background:#000d;color:#fff;font:700 48px -apple-system,sans-serif;text-align:center}
+#spfrage{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;background:#000a;overflow:auto;font-family:-apple-system,sans-serif}
+#spfrage>div{width:min(440px,100%);box-sizing:border-box;padding:22px;border-radius:22px;background:#1c1c1e;color:#fff;font-size:16px;line-height:1.4}
+#spfrage b{font-size:20px}#spfrage a{color:#1ed760}#spfrage code{display:block;padding:8px 10px;border-radius:8px;background:#000;word-break:break-all;-webkit-user-select:all;user-select:all}
+#spfrage input{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;border:0;-webkit-user-select:text;user-select:text}
+#spfrage nav{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}#spfrage button{border:0;border-radius:20px;padding:10px 20px;font-size:16px;background:#3a3a3c;color:#fff}#spfrage nav button:last-child{background:#1ed760;color:#000;font-weight:600}
+/* Spotify ohne den Seiten-Zoom rendern, sonst bleiben in Safari rechts und unten weiße Balken */
+.sp-gast iframe{zoom:calc(1/var(--m,1));width:calc(540px*var(--m,1))!important;height:calc(352px*var(--m,1))!important}
+.zplayer .zgast iframe{zoom:calc(1/var(--m,1));width:calc(352px*var(--m,1))!important;height:calc(352px*var(--m,1))!important}
 </style>
 <body><div id="b"><div id="w"><section class="s"></section><section class="s"></section><section class="s"></section><section class="s"></section><section class="s"></section></div></div>
 <div id="kar"></div><div id="punkte"><i></i><i></i><i></i><i></i><i></i></div><button id="menue">▦</button><button id="fertig">Fertig</button><button>Zurücksetzen</button>
@@ -506,7 +517,14 @@ function status(l){laeuft=l;all('.play',b=>b.textContent=l?'❚❚ Pause':'▶�
 async function holen(){if(!lies('sp_refresh'))return;try{const r=await api('');if(r.status!==200)return status(false);const j=await r.json(),i=j.item;status(j.is_playing);if(!i)return;
   spiel={titel:i.name,artist:(i.artists||[]).map(a=>a.name).join(', '),cover:i.album?.images[0]?.url||'',pos:j.progress_ms||0,dauer:i.duration_ms||0,ab:Date.now(),vol:j.device?.volume_percent,kannVol:!!j.device?.supports_volume};
   all('.titel',e=>e.textContent=i.name);all('.artist',e=>e.textContent=(i.artists||[]).map(a=>a.name).join(', '));all('.cover',e=>e.style.backgroundImage=`url("${i.album?.images[0]?.url||''}")`);spielerAus(i.album?.images[0]?.url)}catch(e){}}
-async function anmelden(){const id=lies('sp_id')||prompt('Spotify Client ID\nRedirect URI: '+HIER);if(!id)return;setz('sp_id',id.trim());
+// Eigenes Eingabefeld statt prompt(): das Browser-Fenster bleibt auf dem iPad manchmal aus
+function idFragen(){return new Promise(fertig=>{if($('#spfrage'))return fertig(null);
+  const d=document.body.appendChild(document.createElement('form'));d.id='spfrage';
+  d.innerHTML='<div><b>Spotify verbinden</b><p>1. Auf <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> eine App anlegen.<br>2. Dort als Redirect URI genau diese Adresse eintragen:</p><code></code><p>3. Die Client ID der App hier einfügen:</p><input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Client ID"><nav><button type="button">Abbrechen</button><button>Anmelden</button></nav></div>';
+  d.querySelector('code').textContent=HIER;
+  const zu=v=>{d.remove();fertig(v)};d.querySelector('button[type=button]').onclick=()=>zu(null);
+  d.onsubmit=e=>{e.preventDefault();const v=d.querySelector('input').value.trim();if(v)zu(v)}})}
+async function anmelden(){const id=lies('sp_id')||await idFragen();if(!id)return;setz('sp_id',id.trim());
   const b64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''),p=b64(crypto.getRandomValues(new Uint8Array(48)));setz('sp_pruef',p);
   const c=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p))));
   location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id.trim(),response_type:'code',redirect_uri:HIER,code_challenge_method:'S256',code_challenge:c,scope:'user-read-playback-state user-modify-playback-state'})}
@@ -514,7 +532,7 @@ all('.play',b=>b.onclick=async()=>{if(!lies('sp_refresh'))return anmelden();try{
 (async()=>{const c=new URLSearchParams(location.search).get('code');if(c){history.replaceState(null,'',HIER);try{await token({grant_type:'authorization_code',code:c,redirect_uri:HIER,code_verifier:lies('sp_pruef')})}catch(e){}}ansicht();holen()})();setInterval(holen,5000);
 
 // Gedrückt halten, Karussell, Bearbeiten
-let m=1,druck,zug=null;const passen=()=>{m=Math.min(innerWidth/1133,innerHeight/744);$('#b').style.zoom=m};addEventListener('resize',passen);passen();
+let m=1,druck,zug=null;const passen=()=>{m=Math.min(innerWidth/1133,innerHeight/744);$('#b').style.zoom=m;document.documentElement.style.setProperty('--m',m)};addEventListener('resize',passen);passen();
 const w=$('#w'),kar=$('#kar'),edit=()=>document.body.classList.contains('edit');
 let seite=0,start=null,offen=0;
 // Nur der innere Bereich (Oval in der Mitte) greift eine Kachel, der Rand gehört dem Karussell
@@ -809,7 +827,7 @@ let oben_=null;c.addEventListener('pointerdown',e=>oben_=e.target.closest('input
 {const DEMO=location.hash==='#demo';
 const sym=d=>`<svg viewBox="0 0 24 24">${d}</svg>`,ZURUECK=sym('<path d="M12 5 2 12l10 7zM22 5l-10 7 10 7z"/>'),VOR=sym('<path d="M12 5l10 7-10 7zM2 5l10 7-10 7z"/>'),PLAY=sym('<path d="M7 4l13 8-13 8z"/>'),PAUSE=sym('<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>');
 const tasten=`<nav><button data-a="zurueck" aria-label="Zurück">${ZURUECK}</button><button data-a="play" aria-label="Abspielen oder Pause"></button><button data-a="vor" aria-label="Weiter">${VOR}</button></nav>`;
-$('#b').insertAdjacentHTML('beforeend',`<div id="insel"><div class="zu"><div class="bild"></div>${tasten}</div><div class="offen"><div class="kopf"><div class="bild"></div><div class="text"><b></b><span></span></div></div><div class="leiste"><span class="jetzt"></span><input class="zeit" type="range" min="0" max="1000" aria-label="Position im Song"><span class="ende"></span></div>${tasten}<div class="laut"><span>🔈</span><input class="vol" type="range" min="0" max="100" aria-label="Lautstärke"><span>🔊</span></div></div></div>`);
+$('#b').insertAdjacentHTML('beforeend',`<div id="insel"><div class="zu"><div class="bild"></div>${tasten}</div><div class="offen"><div class="kopf"><div class="bild"></div><div class="text"><b></b><span></span></div></div><div class="leiste"><span class="jetzt"></span><input class="zeit" type="range" min="0" max="1000" aria-label="Position im Song"><span class="ende"></span></div>${tasten}<div class="laut"><svg class="ton" viewBox="0 0 14 24" width="11" aria-hidden="true"><path d="M2 9.2c0-.7.5-1.2 1.2-1.2H6l4.6-4.1c.8-.7 1.9-.1 1.9.9v14.4c0 1-1.1 1.6-1.9.9L6 16H3.2c-.7 0-1.2-.5-1.2-1.2z"/></svg><input class="vol" type="range" min="0" max="100" aria-label="Lautstärke"><svg class="ton" viewBox="0 0 26 24" width="21" aria-hidden="true"><path d="M2 9.2c0-.7.5-1.2 1.2-1.2H6l4.6-4.1c.8-.7 1.9-.1 1.9.9v14.4c0 1-1.1 1.6-1.9.9L6 16H3.2c-.7 0-1.2-.5-1.2-1.2z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11M21.5 4a12.5 12.5 0 0 1 0 16"/></svg></div></div></div>`);
 // Linsen-Filter: Verschiebungskarte für eine abgerundete Form, nur der Rand bricht das Licht
 const linse_=(id,W,H,R,rand,weg,weich)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),b=x.createImageData(W,H),d=b.data;
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const px=i+.5-W/2,py=j+.5-H/2,ax=Math.abs(px)-(W/2-R),ay=Math.abs(py)-(H/2-R),ox=Math.max(ax,0),oy=Math.max(ay,0),l=Math.hypot(ox,oy);
@@ -817,7 +835,7 @@ const linse_=(id,W,H,R,rand,weg,weich)=>{const c=document.createElement('canvas'
     d[n]=128-nx*k*127;d[n+1]=128-ny*k*127;d[n+2]=128;d[n+3]=255}
   x.putImageData(b,0,0);const a=`x="0" y="0" width="${W}" height="${H}"`;
   return `<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" ${a} color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,128)" result="neutral"/><feImage href="${c.toDataURL()}" ${a} preserveAspectRatio="none" result="bild"/><feMerge result="karte"><feMergeNode in="neutral"/><feMergeNode in="bild"/></feMerge><feGaussianBlur in="SourceGraphic" stdDeviation="${weich}" edgeMode="duplicate" result="q"/><feDisplacementMap in="q" in2="karte" scale="${weg*2}" xChannelSelector="R" yChannelSelector="G"/></filter>`};
-$('#b').insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${linse_('linse-klein',312,64,32,26,24,.6)+linse_('linse-gross',680,368,80,76,68,4.8)}</svg><div id="brille" aria-hidden="true"><div id="brech"><div id="welt"><div id="streifen"></div></div></div></div>`);
+$('#b').insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${linse_('linse-klein',312,64,32,24,10,.6)+linse_('linse-gross',680,368,80,70,30,3)}</svg><div id="brille" aria-hidden="true"><div id="brech"><div id="welt"><div id="streifen"></div></div></div></div>`);
 const I=$('#insel'),q=x=>I.querySelector(x),zeitR=q('.zeit'),volR=q('.vol'),mmss=ms=>{const t=Math.max(0,ms/1000|0);return (t/60|0)+':'+String(t%60).padStart(2,'0')},fuell=r=>r.style.setProperty('--v',(r.value-r.min)/(r.max-r.min)*100+'%');
 let halte,zuUhr,gehalten=false,zuletzt=0,zieht=null,stand='';
 if(DEMO){spiel={titel:'Beispielsong',artist:'Beispielkünstler',cover:'',pos:74000,dauer:212000,ab:Date.now(),vol:60,kannVol:true};laeuft=true}
@@ -852,7 +870,7 @@ addEventListener('pointerdown',e=>{if(!I.contains(e.target))schliessen()},true);
 const G=$('#brille'),S=$('#streifen');let alt=seite,spaeter;
 function spiegeln(sofort){if(!I.classList.contains('da')||(start&&sofort!==true))return;const f=document.createDocumentFragment();
   for(let n=Math.max(0,seite-1);n<=Math.min(seiten.length-1,seite+1);n++){const o=seiten[n],c=o.cloneNode(true),st=getComputedStyle(o),q=o.querySelectorAll('canvas');
-    c.querySelectorAll('canvas').forEach((k,i)=>{k.width=BW;k.height=BH;k.getContext('2d').drawImage(q[i],0,0,BW,BH)});c.querySelectorAll('iframe').forEach(x=>x.remove());
+    c.querySelectorAll('canvas').forEach((k,i)=>{k.width=BW;k.height=BH;k.getContext('2d',{willReadFrequently:true}).drawImage(q[i],0,0,BW,BH)});c.querySelectorAll('iframe').forEach(x=>x.remove());
     for(const e of ['backgroundColor','backgroundImage','backgroundSize','backgroundPosition','backgroundRepeat','backgroundBlendMode'])c.style[e]=st[e];
     c.style.position='absolute';c.style.left=n*1133+'px';c.style.top='0';c.style.width='1133px';f.appendChild(c)}
   S.querySelectorAll('canvas').forEach(frei);S.replaceChildren(f)}
@@ -868,7 +886,7 @@ I.addEventListener('pointerdown',spiegeln);setInterval(spiegeln,5000);
 inselZeigen();setInterval(inselZeigen,500)}
 // Test-Player (ohne Anmeldung): Spotify meldet Play, Pause und Position an die Seite
 let gastPlayer=null,gastSong='',spApi=null,zDa=false,zAlt='';
-function auffrischen(){for(const ms of [300,2000])setTimeout(()=>all('.sp-gast iframe,.zgast iframe',f=>{const h=f.offsetHeight;if(!h)return;f.style.height=h+1+'px';requestAnimationFrame(()=>requestAnimationFrame(()=>f.style.height=h+'px'))}),ms)}
+function auffrischen(){for(const ms of [300,2000])setTimeout(()=>all('.sp-gast iframe,.zgast iframe',f=>{if(!f.offsetHeight)return;f.style.setProperty('height',352*m+1+'px','important');requestAnimationFrame(()=>requestAnimationFrame(()=>f.style.removeProperty('height')))}),ms)}
 new MutationObserver(()=>{if(glas.classList.contains('an'))auffrischen()}).observe(glas,{attributes:true,attributeFilter:['class']});
 let spSeite=0;new MutationObserver(()=>{if(spSeite!==seite){spSeite=seite;if(seite===2)auffrischen()}}).observe(w,{attributes:true,attributeFilter:['style']});
 function zentrumPlayer(){if(zDa||!spApi||!zAlt||lies('sp_refresh'))return;zDa=true;
