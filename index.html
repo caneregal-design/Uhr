@@ -97,6 +97,10 @@ p.info{font-size:12px;color:#8e8e93;width:340px;text-align:center;margin:12px 0 
 /* Große Insel: nur was direkt hinter dem Glas liegt, wird stärker unscharf */
 #buehne #insel.gross{-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
 #knoepfe{display:none}
+#mp{padding:14px 20px}#mp .cv{width:150px;height:150px;margin-bottom:10px}
+.punkte{opacity:0;filter:blur(7px);transition:opacity .6s,filter .6s}.punkte.da{opacity:1;filter:none;transition-duration:.15s}
+#datum1{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:84px;text-align:center}
+#datum1 span{display:block;font-size:15px;font-weight:600;letter-spacing:.12em;color:var(--a)}#datum1 b{display:block;font:200 60px/1.1 -apple-system,system-ui,sans-serif}#datum1 small{font-size:15px;color:#8e8e93;letter-spacing:.06em}
 </style>
 <body><div id="buehne"><svg id="ring" viewBox="0 0 1133 744"></svg>
 <div class="wisch" id="links"></div><div class="wisch" id="rechts"></div>
@@ -117,7 +121,7 @@ const nr=(t,a,p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg'
 const merk=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 
 // ---- Sekundenbalken mit Skala
-const ring=$('ring'),I=20,R=97,B=33,weg=`M566 ${I}H${1133-I-R}A${R} ${R} 0 0 1 ${1133-I} ${I+R}V${744-I-R}A${R} ${R} 0 0 1 ${1133-I-R} ${744-I}H${I+R}A${R} ${R} 0 0 1 ${I} ${744-I-R}V${I+R}A${R} ${R} 0 0 1 ${I+R} ${I}Z`;
+const ring=$('ring'),I=16.5,R=30,B=33,weg=`M566 ${I}H${1133-I-R}A${R} ${R} 0 0 1 ${1133-I} ${I+R}V${744-I-R}A${R} ${R} 0 0 1 ${1133-I-R} ${744-I}H${I+R}A${R} ${R} 0 0 1 ${I} ${744-I-R}V${I+R}A${R} ${R} 0 0 1 ${I+R} ${I}Z`;
 const spur=nr('path',{d:weg,fill:'none',stroke:'var(--b)','stroke-opacity':.4,'stroke-width':B},ring);
 const schichten=[...Array(36).keys()].map(()=>nr('path',{d:weg,fill:'none',stroke:'var(--a)','stroke-opacity':.07,'stroke-width':B,pathLength:60,'stroke-dasharray':'0 60'},ring));
 const laenge=spur.getTotalLength(),marken=[];
@@ -206,15 +210,15 @@ el('p',R3,'info','Tapo zeigt Bilder nicht direkt im Browser. Dafür braucht es z
 
 // ---- Apps: Internetadressen öffnen direkt, Apple-Apps über einen Kurzbefehl gleichen Namens
 const app=(p,name,zeichen,farbe,ziel)=>{const a=el('a',p,'app');a.href=ziel;if(ziel.startsWith('http')){a.target='_blank';a.rel='noopener'}const k=el('b',a,'',zeichen);k.style.color=farbe;el('span',a,'',name)};
-const KI=[['Gemini','G','#8ab4f8','https://gemini.google.com/app'],['Claude','C','#e8956f','https://claude.ai/new'],['ChatGPT','GPT','#6fd6b5','https://chatgpt.com/']];
+const KI=[['Gemini','G','#8ab4f8','googlegemini://'],['Claude','C','#e8956f','claude://'],['ChatGPT','GPT','#6fd6b5','chatgpt://']];
 const R4=el('div',rechts,'seite');el('h2',R4,'','APPS');const raster=el('div',R4,'apps');
-app(raster,'Tapo','T','#4fd0e0','shortcuts://run-shortcut?name=Tapo');
-app(raster,'Wetter','☀︎','#ffd25e','shortcuts://run-shortcut?name=Wetter');
+app(raster,'Tapo','T','#4fd0e0','tapo://');
+app(raster,'Wetter','☀︎','#ffd25e','weather://');
 const ordner=el('button',raster,'app'),vorn=el('b',ordner,'ordner');el('span',ordner,'','KI');
 for(const [,z,f] of KI){const i=el('i',vorn,'',z[0]);i.style.cssText='background:#141418;color:'+f}
 const auf=el('div',R4);auf.id='ordnerAuf';el('h2',auf,'','KI');const drin=el('div',auf,'apps');KI.forEach(k=>app(drin,...k));
 ordner.onclick=()=>auf.style.display='flex';auf.onclick=()=>auf.style.display='none';
-el('p',R4,'info','Tapo und Wetter brauchen je einen Kurzbefehl mit genau diesem Namen.');
+el('p',R4,'info','Die Apps müssen auf dem Gerät installiert sein.');
 // ---- Spotify: eigener Player + Insel, gesteuert über die Spotify Web API (Anmeldung mit PKCE, Premium nötig)
 const R5=el('div',rechts,'seite');el('h2',R5,'','MUSIK');
 const IC={zur:'M6 5h2v14H6zM20 5v14L9 12z',vor:'M16 5h2v14h-2zM4 5l11 7-11 7z',play:'M7 4l13 8-13 8z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',laut:'M4 9h4l5-4v14l-5-4H4zM15.5 8.5l1.4-1.4a7 7 0 0 1 0 9.8l-1.4-1.4a5 5 0 0 0 0-7z'};
@@ -298,7 +302,7 @@ async function aktion(k){
 
 function form(){
   const da=!!lies('refresh');
-  link.value=da?'':lies('id');link.placeholder=da?'Playlist- oder Album-Link':'Spotify Client ID';sok.textContent=da?'Abspielen':'Verbinden';
+  link.value=da?'':lies('id');link.placeholder=da?'Playlist- oder Album-Link':'Spotify Client ID';sok.textContent=da?'Abspielen':'Anmelden';
   if(DEMO)hin.textContent='Vorschau mit erfundenen Titeln, ohne Ton.';
   else if(!da)hin.textContent='Redirect URI für dein Spotify-Dashboard: '+HIER;
 }
@@ -355,13 +359,13 @@ async function charts(){
 }
 let laedt=false;
 async function probeStart(){
-  if(laedt)return;laedt=true;reihe.style.display='none';if(!nurGeraet)ton.volume=pegel;
+  if(laedt)return;laedt=true;if(!nurGeraet)ton.volume=pegel;
   const platz=(titel,von)=>{song={titel,von,bild:'',dauer:30000,pos:0,laeuft:false};zeige()}; // Insel ist auch ohne Daten sichtbar
   platz('Lädt …','Apple-Hörproben');let art='Top-Songs Deutschland',grund='';
   try{liste=await charts()}catch(e){grund=e.message;liste=[]}
   if(!liste.length)try{liste=await perSkript();art='Pop-Auswahl'}catch(e){grund+=' / '+e.message}
   laedt=false;
-  if(liste.length){lade(0,false);hin.textContent='30-Sekunden-Proben von Apple · '+art}
+  if(liste.length){lade(0,false);hin.textContent='Apple-Proben. Für dein Spotify (Premium): Client ID eingeben. Redirect URI: '+HIER}
   else{platz('Keine Verbindung','Play tippen: neu laden');hin.textContent='Apple antwortet nicht ('+grund+')'}
 }
 
@@ -392,7 +396,7 @@ rechts.addEventListener('scroll',zeige,{passive:true});
 [...document.querySelectorAll('.wisch')].forEach((w,i)=>{
   const p=document.querySelectorAll('.punkte')[i];[...w.children].forEach(()=>el('i',p));
   const zeig=()=>{const n=Math.round(w.scrollTop/550);[...p.children].forEach((x,j)=>x.classList.toggle('an',j===n));merk('seite'+i,n)};
-  w.addEventListener('scroll',zeig,{passive:true});w.scrollTop=(+merk('seite'+i)||0)*550;zeig();
+  let weg;w.addEventListener('scroll',()=>{zeig();p.classList.add('da');clearTimeout(weg);weg=setTimeout(()=>p.classList.remove('da'),900)},{passive:true});w.scrollTop=(+merk('seite'+i)||0)*550;zeig();
   let y=null,start=0,zog=false;
   w.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){y=e.clientY;start=w.scrollTop;zog=false}});
   addEventListener('pointermove',e=>{if(y===null)return;if(Math.abs(e.clientY-y)>6){zog=true;w.style.scrollSnapType='none';w.scrollTop=start+y-e.clientY}});
@@ -423,7 +427,7 @@ function pruefen(){const d=new Date(),[auf,unter]=sonne(new Date(d.getFullYear()
 $('kFarbe').onclick=()=>{farbe=(farbe+1)%FARBEN.length;merk('farbe',farbe);faerben();if(nacht){$('kFarbe').lastChild.textContent='Farbe ab Sonnenaufgang';setTimeout(()=>$('kFarbe').lastChild.textContent='Farbe',2500)}};
 $('kTest').onclick=()=>{test=Date.now();uhren.forEach(u=>u.stand='');stellen()};
 $('kVoll').onclick=()=>{const d=document.documentElement;try{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(e){}};
-const passen=()=>{$('buehne').style.transform=`scale(${Math.min(innerWidth/1133,innerHeight/744)})`};
+const passen=()=>{const m=Math.min(innerWidth/1133,innerHeight/744);$('buehne').style.transform=`scale(${m})`;ring.style.transform=`scale(${innerWidth/1133/m},${innerHeight/744/m})`};
 addEventListener('resize',passen);passen();faerben();pruefen();setInterval(pruefen,30000);stellen();setInterval(stellen,250);lauf();
 async function wach(){try{await navigator.wakeLock.request('screen')}catch(e){}}wach();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wach()});
 </script>
@@ -522,5 +526,9 @@ window.symboleDa=j=>{
   }
 };
 {const sk=document.createElement('script');sk.src='https://itunes.apple.com/lookup?id=1472718009,1069513131,6477489729,6473753684,6448311069&country=de&callback=symboleDa';document.body.appendChild(sk)}
+</script>
+<script>
+{const d=el('div',$('links').children[0]);d.id='datum1';const w=el('span',d),t=el('b',d),m=el('small',d);
+const neu=()=>{const j=new Date();w.textContent=j.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','').toUpperCase();t.textContent=j.getDate();m.textContent=j.toLocaleDateString('de-DE',{month:'long'})};neu();setInterval(neu,30000)}
 </script>
 </html>
