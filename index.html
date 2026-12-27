@@ -911,3 +911,57 @@ function horchen(c,uri){c.addListener('playback_update',({data:d})=>{if(lies('sp
         fetch('https://open.spotify.com/oembed?url='+encodeURIComponent('https://open.spotify.com/'+art+'/'+id)).then(r=>r.json()).then(j=>{if(spiel&&gastSong===lied){spiel.titel=j.title;spiel.cover=j.thumbnail_url}}).catch(()=>{})}})}
 if(!lies('sp_refresh'))document.body.appendChild(Object.assign(document.createElement('script'),{src:'https://open.spotify.com/embed/iframe-api/v1',async:true}))
 </script></html>
+<style>
+#menue{display:none!important}
+/* Island: ruhiges Glas ohne Seitenkopie */
+#brille{display:none!important}
+#insel{background:#1c1c1e8c!important;-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);color:#fff!important;text-shadow:none!important;box-shadow:inset 0 .5px 0 #fff6,inset 0 0 0 .5px #fff3,0 10px 30px #0004!important}
+#insel svg{filter:none!important}
+/* Kontrollzentrum: schmale Regler */
+#cc .regler{width:92px;justify-self:center;border-radius:30px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#cc .regler svg{width:32px;height:32px;bottom:18px}
+.s:nth-child(2)[data-stil="Sanft"] .k{filter:saturate(.55) brightness(1.05)}
+.s:nth-child(2)[data-stil="Lebendig"] .k{filter:saturate(1.6) contrast(1.05)}
+.s:nth-child(2)[data-stil="Schwarzweiß"] .k{filter:grayscale(1)}
+</style>
+<script>
+FARBEN.push(FB('Salbei','#a8b5a0','#1f2a1d','#1f2a1d','#b5502f'),FB('Marine','#14213d','#ffffff','#e5e5e5','#fca311'),FB('Espresso','#3b2a22','#f3e9dc','#e7d3b8','#e8894a'),FB('Lavendel','#cbc3e3','#2e2551','#2e2551','#e0447c'),FB('Petrol','#0f4c5c','#ffffff','#d8f3ee','#fb8b24'),FB('Koralle','#e76f61','#ffffff','#fff1e6','#1d3557'),FB('Graphit','#3a3a3c','#ffffff','#d1d1d6','#64d2ff'),FB('Eisblau','#d7e8f2','#12344d','#12344d','#ff6b35'));
+WAHL[1][1]=['Original','Sanft','Lebendig','Schwarzweiß'];
+/* Bearbeiten: neben den Kacheln wischen wechselt Zifferblatt, Stil, Farbe */
+{let a=null;addEventListener('pointerdown',e=>{a=document.body.classList.contains('edit')&&!e.target.closest('.k,#tabs,button')?[e.clientX,e.clientY]:null},true);
+addEventListener('pointerup',e=>{if(!a)return;const x=e.clientX-a[0],y=e.clientY-a[1];a=null;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)){reiter=(reiter+(x<0?1:2))%3;liste()}},true)}
+/* Kacheln dürfen nicht aufeinander liegen */
+{const treffer=(a,b)=>a.c<b.c+b.b-.01&&b.c<a.c+a.b-.01&&a.r<b.r+b.h-.01&&b.r<a.r+a.h-.01;
+const frei=(d,p)=>![...d.parentNode.querySelectorAll('.k')].some(o=>o!==d&&treffer(p,o.p));
+function platz(d){const p=d.p;if(frei(d,p))return p;
+  for(let f=1;f>=.5;f-=.125){const b=p.b*f,h=p.h*f;let best=null,weit=1e9;
+    for(let c=0;c<=8-b+.01;c+=.25)for(let r=0;r<=5-h+.01;r+=.25){const q={c,r,b,h},s=Math.hypot(c-p.c,r-p.r);if(s<weit&&frei(d,q)){best=q;weit=s}}
+    if(best)return best}
+  return null}
+let d=null,vorher=null;
+addEventListener('pointerdown',e=>{d=e.target.closest('.k');vorher=d&&{...d.p}},true);
+const ab=()=>{const k=d,alt=vorher;d=null;if(k)setTimeout(()=>{const q=platz(k)||alt;if(q===k.p)return;k.p={...q};lage[k.dataset.id]=k.p;setze(k);setz('kacheln3',JSON.stringify(lage))},40)};
+addEventListener('pointerup',ab,true);addEventListener('pointercancel',e=>{if(e.isTrusted)ab()},true)}
+/* Seite 3 einmalig neu ausrichten: Uhr mittig über dem Player */
+if(!lies('raster3')){const neu={uhr4:{c:0,r:0,b:4,h:2.5},spotify:{c:0,r:2.5,b:4,h:2.5},datum:{c:4,r:0,b:4,h:2},kalender:{c:4,r:2,b:4,h:3}};
+  seiten[2].querySelectorAll('.k').forEach(k=>{const p=neu[k.dataset.id];if(p){k.p=p;lage[k.dataset.id]=p;setze(k)}});setz('kacheln3',JSON.stringify(lage));setz('raster3','1')}
+</script>
+<style>
+.sp-nav{display:none;justify-content:center;align-items:center;gap:14px;margin-top:12px}.sp-an .sp-nav{display:flex}
+.sp-nav .play{margin-top:0!important}.zplayer .sp-nav{margin-top:8px}.sp-an .zplayer .sp-nav+*,.sp-an .zplayer>.play{margin-top:0}
+.sp-skip{border:0;border-radius:50%;width:52px;height:52px;padding:0;background:#8883;color:inherit;font-size:22px}
+.sp-vol{display:none;width:80%;margin:10px auto 0;accent-color:currentColor}
+</style>
+<script>
+all('.sp-konto .play,.zplayer .play',p=>{
+  const n=document.createElement('div');n.className='sp-nav';p.before(n);
+  const taste=(zeichen,weg,name)=>{const b=document.createElement('button');b.className='sp-skip';b.textContent=zeichen;b.setAttribute('aria-label',name);
+    b.onclick=async e=>{e.stopPropagation();try{await api(weg,'POST')}catch(x){}setTimeout(holen,600)};return b};
+  n.append(taste('⏮\uFE0E','/previous','Vorheriger Titel'),p,taste('⏭\uFE0E','/next','Nächster Titel'));
+  const v=document.createElement('input');v.type='range';v.max=100;v.className='sp-vol';v.setAttribute('aria-label','Lautstärke');n.after(v);
+  v.onpointerdown=e=>e.stopPropagation();
+  v.onchange=async()=>{try{await api('/volume?volume_percent='+v.value,'PUT')}catch(x){}};
+});
+/* Regler nur zeigen, wenn das abspielende Gerät Lautstärke erlaubt */
+setInterval(()=>all('.sp-vol',v=>{const an=!!(spiel&&spiel.kannVol&&lies('sp_refresh'));v.style.display=an?'block':'none';if(an&&document.activeElement!==v)v.value=spiel.vol}),1000);
+</script>
