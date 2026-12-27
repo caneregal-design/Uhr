@@ -1,6 +1,7 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><title>Uhr</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 .punktpaar{animation:blink 2s ease-in-out infinite}@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"HelveticaNeue-CondensedBold","Avenir Next Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:#fff}
@@ -532,7 +533,7 @@ all('.play',b=>b.onclick=async()=>{if(!lies('sp_refresh'))return anmelden();try{
 (async()=>{const c=new URLSearchParams(location.search).get('code');if(c){history.replaceState(null,'',HIER);try{await token({grant_type:'authorization_code',code:c,redirect_uri:HIER,code_verifier:lies('sp_pruef')})}catch(e){}}ansicht();holen()})();setInterval(holen,5000);
 
 // Gedrückt halten, Karussell, Bearbeiten
-let m=1,druck,zug=null;const passen=()=>{m=Math.min(innerWidth/1133,innerHeight/744);$('#b').style.zoom=m;document.documentElement.style.setProperty('--m',m)};addEventListener('resize',passen);passen();
+let m=1,druck,zug=null;const passen=()=>{m=Math.min(innerWidth/1133,innerHeight/744);$('#b').style.zoom=m;$('#b').style.scale=Math.min(1.15,innerWidth/(1133*m))+' '+Math.min(1.15,innerHeight/(744*m));document.documentElement.style.setProperty('--m',m)};addEventListener('resize',passen);passen();
 const w=$('#w'),kar=$('#kar'),edit=()=>document.body.classList.contains('edit');
 let seite=0,start=null,offen=0;
 // Nur der innere Bereich (Oval in der Mitte) greift eine Kachel, der Rand gehört dem Karussell
