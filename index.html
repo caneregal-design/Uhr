@@ -533,7 +533,7 @@ all('.play',b=>b.onclick=async()=>{if(!lies('sp_refresh'))return anmelden();try{
 (async()=>{const c=new URLSearchParams(location.search).get('code');if(c){history.replaceState(null,'',HIER);try{await token({grant_type:'authorization_code',code:c,redirect_uri:HIER,code_verifier:lies('sp_pruef')})}catch(e){}}ansicht();holen()})();setInterval(holen,5000);
 
 // Gedrückt halten, Karussell, Bearbeiten
-let m=1,druck,zug=null;const hoch=()=>{const k=Math.min(screen.width,screen.height);return innerWidth>innerHeight&&k>=innerHeight&&k-innerHeight<=40?k:innerHeight};const passen=()=>{m=Math.min(innerWidth/1133,hoch()/744);$('#b').style.zoom=m;$('#b').style.scale=Math.min(1.15,innerWidth/(1133*m))+' '+Math.min(1.15,hoch()/(744*m));document.body.style.height=hoch()+'px';document.documentElement.style.setProperty('--m',m)};addEventListener('resize',passen);passen();
+let m=1,druck,zug=null;const hoch=()=>{const p=document.createElement('div');p.style.cssText='position:fixed;left:0;top:0;width:1px;height:100lvh;visibility:hidden';document.documentElement.appendChild(p);const l=p.offsetHeight;p.remove();const k=Math.min(screen.width,screen.height),h=Math.max(innerHeight,l);return innerWidth>innerHeight&&k>=h&&k-h<=60?k:h};const passen=()=>{m=Math.min(innerWidth/1133,hoch()/744);$('#b').style.zoom=m;$('#b').style.scale=Math.min(1.15,innerWidth/(1133*m))+' '+Math.min(1.15,hoch()/(744*m));document.body.style.height=hoch()+'px';document.documentElement.style.setProperty('--m',m)};addEventListener('resize',passen);passen();
 const w=$('#w'),kar=$('#kar'),edit=()=>document.body.classList.contains('edit');
 let seite=0,start=null,offen=0;
 // Nur der innere Bereich (Oval in der Mitte) greift eine Kachel, der Rand gehört dem Karussell
@@ -849,7 +849,7 @@ const IM=new MutationObserver(()=>{const hoch=$('#cc').classList.contains('an')|
   $('#b').classList.toggle('zentrum',hoch);if(hoch)I.classList.remove('auf')});for(const e of [glas,$('#cc')])IM.observe(e,{attributes:true,attributeFilter:['class','style']});
 function inselZeigen(){if(laeuft)zuletzt=Date.now();
   // nach Pause noch 30 s stehen lassen, damit man weiterspielen kann
-  const da=!!spiel&&(DEMO||spiel.gast||!!lies('sp_refresh'))&&(laeuft||Date.now()-zuletzt<30000||I.classList.contains('auf'));
+  const da=!!spiel&&(DEMO||spiel.gast||!!lies('sp_refresh'))&&(laeuft||Date.now()-zuletzt<30000||I.classList.contains('auf'))&&!(window.inselWeg&&!laeuft);if(laeuft)window.inselWeg=false;
   I.classList.toggle('da',da);sicht();I.classList.toggle('hell',seiten[seite].classList.contains('hellgrund'));if(!da){I.classList.remove('auf');return}
   if(stand!==String(laeuft)){stand=String(laeuft);all('#insel [data-a=play]',b=>b.innerHTML=laeuft?PAUSE:PLAY)}
   all('#insel .bild',e=>e.style.backgroundImage=spiel.cover?`url("${spiel.cover}")`:'linear-gradient(135deg,#ff5f6d,#845ec2)');
@@ -861,6 +861,11 @@ const schliessen=()=>{clearTimeout(zuUhr);I.classList.remove('auf')},wach=()=>{c
 async function befehl(weg,art){if(DEMO)return;try{await api(weg,art)}catch(e){}setTimeout(holen,600)}
 I.addEventListener('pointerdown',e=>{gehalten=false;if(I.classList.contains('auf'))return wach();halte=setTimeout(()=>{gehalten=true;I.classList.add('auf');navigator.vibrate?.(10);wach();inselZeigen()},450)});
 for(const n of ['pointerup','pointercancel','pointerleave'])I.addEventListener(n,()=>clearTimeout(halte));
+/* nach links wischen blendet die Island aus, solange nichts läuft */
+{let x=null;I.addEventListener('pointerdown',e=>x=e.clientX);
+I.addEventListener('pointermove',e=>{if(x===null||laeuft||e.clientX-x>-40)return;x=null;clearTimeout(halte);window.inselWeg=true;I.classList.remove('auf');inselZeigen()});
+for(const n of ['pointerup','pointercancel'])I.addEventListener(n,()=>x=null);
+addEventListener('click',e=>{if(e.target.closest('.play,[data-m=play]')&&!I.contains(e.target)){window.inselWeg=false;setTimeout(inselZeigen,900)}},true)}
 I.addEventListener('click',e=>{const b=e.target.closest('button');if(gehalten){gehalten=false;return}if(!b)return;const a=b.dataset.a;
   if(a==='play'){if(spiel.gast)gastPlayer.togglePlay();else if(DEMO){spiel.pos=position();spiel.ab=Date.now();laeuft=!laeuft}else $('#w .play').click()}
   else{if(DEMO){spiel.pos=0;spiel.ab=Date.now()}befehl(a==='vor'?'/next':'/previous','POST')}setTimeout(inselZeigen,50)});
@@ -1002,4 +1007,9 @@ lade();setInterval(lade,900000)}}
 /* Restränder nehmen die Farbe der aktuellen Seite an statt Schwarz */
 setInterval(()=>{const f=getComputedStyle(seiten[seite]).backgroundColor,c=f==='rgba(0, 0, 0, 0)'?'#000':f;for(const e of [document.documentElement,document.body])if(e.style.backgroundColor!==c)e.style.backgroundColor=c},300);
 addEventListener('orientationchange',()=>setTimeout(passen,400));addEventListener('load',passen);
+</script>
+<script>
+/* Kurze Anzeige beim Start: Version und gemessene Maße */
+{const d=document.body.appendChild(document.createElement('div'));d.style.cssText='position:fixed;left:50%;bottom:30px;translate:-50% 0;z-index:200;background:#000c;color:#fff;padding:8px 16px;border-radius:20px;font:15px -apple-system,sans-serif;white-space:nowrap;pointer-events:none';
+d.textContent=`Version 8 | Fenster ${innerWidth}×${innerHeight} | Bildschirm ${screen.width}×${screen.height} | genutzt ${Math.round(hoch())} | ${navigator.standalone?'Home-Symbol':'Browser'}`;setTimeout(()=>d.remove(),8000)}
 </script>
