@@ -927,21 +927,20 @@ if(!lies('sp_refresh'))document.body.appendChild(Object.assign(document.createEl
 <script>
 FARBEN.push(FB('Salbei','#a8b5a0','#1f2a1d','#1f2a1d','#b5502f'),FB('Marine','#14213d','#ffffff','#e5e5e5','#fca311'),FB('Espresso','#3b2a22','#f3e9dc','#e7d3b8','#e8894a'),FB('Lavendel','#cbc3e3','#2e2551','#2e2551','#e0447c'),FB('Petrol','#0f4c5c','#ffffff','#d8f3ee','#fb8b24'),FB('Koralle','#e76f61','#ffffff','#fff1e6','#1d3557'),FB('Graphit','#3a3a3c','#ffffff','#d1d1d6','#64d2ff'),FB('Eisblau','#d7e8f2','#12344d','#12344d','#ff6b35'));
 WAHL[1][1]=['Original','Sanft','Lebendig','Schwarzweiß'];
-/* Bearbeiten: neben den Kacheln wischen wechselt Zifferblatt, Stil, Farbe */
-{let a=null;addEventListener('pointerdown',e=>{a=document.body.classList.contains('edit')&&!e.target.closest('.k,#tabs,button')?[e.clientX,e.clientY]:null},true);
-addEventListener('pointerup',e=>{if(!a)return;const x=e.clientX-a[0],y=e.clientY-a[1];a=null;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)){reiter=(reiter+(x<0?1:2))%3;liste()}},true)}
-/* Kacheln dürfen nicht aufeinander liegen */
+/* Bearbeiten: schnell wischen (überall) wechselt den Reiter, langsam ziehen verschiebt ohne Überlappen */
 {const treffer=(a,b)=>a.c<b.c+b.b-.01&&b.c<a.c+a.b-.01&&a.r<b.r+b.h-.01&&b.r<a.r+a.h-.01;
 const frei=(d,p)=>![...d.parentNode.querySelectorAll('.k')].some(o=>o!==d&&treffer(p,o.p));
-function platz(d){const p=d.p;if(frei(d,p))return p;
+const freiPlatz=d=>{const p=d.p;if(frei(d,p))return p;
   for(let f=1;f>=.5;f-=.125){const b=p.b*f,h=p.h*f;let best=null,weit=1e9;
-    for(let c=0;c<=8-b+.01;c+=.25)for(let r=0;r<=5-h+.01;r+=.25){const q={c,r,b,h},s=Math.hypot(c-p.c,r-p.r);if(s<weit&&frei(d,q)){best=q;weit=s}}
-    if(best)return best}
-  return null}
-let d=null,vorher=null;
-addEventListener('pointerdown',e=>{d=e.target.closest('.k');vorher=d&&{...d.p}},true);
-const ab=()=>{const k=d,alt=vorher;d=null;if(k)setTimeout(()=>{const q=platz(k)||alt;if(q===k.p)return;k.p={...q};lage[k.dataset.id]=k.p;setze(k);setz('kacheln3',JSON.stringify(lage))},40)};
-addEventListener('pointerup',ab,true);addEventListener('pointercancel',e=>{if(e.isTrusted)ab()},true)}
+    for(let c=0;c<=8-b+.01;c+=.25)for(let r=0;r<=5-h+.01;r+=.25){const q={c,r,b,h},w=Math.hypot(c-p.c,r-p.r);if(w<weit&&frei(d,q)){best=q;weit=w}}
+    if(best)return best}};
+const legen=(k,q)=>{k.p={...q};lage[k.dataset.id]=k.p;setze(k);setz('kacheln3',JSON.stringify(lage))};
+let a=null;
+addEventListener('pointerdown',e=>{const d=e.target.closest('.k');a={d,p:d&&{...d.p},x:e.clientX,y:e.clientY,t:Date.now()}},true);
+const ab=e=>{if(!a)return;const {d,p,x,y,t}=a;a=null;const dx=e.clientX-x,flink=document.body.classList.contains('edit')&&Date.now()-t<350&&Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(e.clientY-y);
+  if(flink){reiter=Math.max(0,Math.min(2,reiter+(dx<0?1:-1)));liste()}
+  if(d)setTimeout(()=>legen(d,flink?p:freiPlatz(d)||p),40)};
+addEventListener('pointerup',ab,true);addEventListener('pointercancel',e=>{if(e.isTrusted)ab(e)},true)}
 /* Seite 3 einmalig neu ausrichten: Uhr mittig über dem Player */
 if(!lies('raster3')){const neu={uhr4:{c:0,r:0,b:4,h:2.5},spotify:{c:0,r:2.5,b:4,h:2.5},datum:{c:4,r:0,b:4,h:2},kalender:{c:4,r:2,b:4,h:3}};
   seiten[2].querySelectorAll('.k').forEach(k=>{const p=neu[k.dataset.id];if(p){k.p=p;lage[k.dataset.id]=p;setze(k)}});setz('kacheln3',JSON.stringify(lage));setz('raster3','1')}
@@ -965,3 +964,36 @@ all('.sp-konto .play,.zplayer .play',p=>{
 /* Regler nur zeigen, wenn das abspielende Gerät Lautstärke erlaubt */
 setInterval(()=>all('.sp-vol',v=>{const an=!!(spiel&&spiel.kannVol&&lies('sp_refresh'));v.style.display=an?'block':'none';if(an&&document.activeElement!==v)v.value=spiel.vol}),1000);
 </script>
+<style>
+#cc .regler{border-radius:46px!important;clip-path:inset(0 round 46px);-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:linear-gradient(0deg,#fffffff2 var(--v,50%),#ffffff30 var(--v,50%))!important}
+/* Player im Spotify-Stil */
+.sp-an .sp-konto{flex-direction:column;justify-content:center;gap:4px!important;box-sizing:border-box;border-radius:34px;background:#121212}
+.s .k .sp-konto.sp-konto *{color:#fff!important}
+.sp-konto .cover{width:196px!important;height:196px!important;border-radius:10px!important}
+.sp-konto>div:nth-child(2){flex:none!important;width:86%}
+.sp-bar{height:5px;border-radius:3px;background:#4d4d4d;margin-top:12px;overflow:hidden}.sp-bar i{display:block;height:100%;width:0;background:#1ed760}
+.sp-nav{gap:30px}
+.sp-skip,#cc [data-m]{background:none!important;display:flex;align-items:center;justify-content:center}
+.sp-skip svg,#cc [data-m] svg{width:30px;height:30px;fill:currentColor}
+.s .k .sp-konto .sp-nav .play,.zplayer .play{width:62px;height:62px;padding:0!important;border-radius:50%!important;background:#fff!important;color:#000!important;font-size:0!important;display:flex;align-items:center;justify-content:center}
+.sp-nav .play::before{content:'';width:26px;height:26px;background:#000;clip-path:polygon(18% 6%,94% 50%,18% 94%)}
+.sp-nav .play[data-l="1"]::before{clip-path:polygon(16% 8%,40% 8%,40% 92%,16% 92%,16% 8%,60% 8%,84% 8%,84% 92%,60% 92%,60% 8%)}
+.sp-vol{accent-color:#1ed760}
+.wetterw{display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:space-between!important;box-sizing:border-box;padding:22px 24px!important;background:linear-gradient(#3a6ea8,#24486f)!important;box-shadow:none!important}
+.wetterw .o b{font-size:19px;font-weight:600}.wetterw .o div{font-size:64px;font-weight:200;line-height:1.1}.wetterw .o span{font-size:15px;opacity:.8}
+.wetterw .u5{display:flex;justify-content:space-between;text-align:center;font-size:14px}.wetterw .u5 svg{width:28px;height:28px;margin:5px auto}
+</style>
+<script>
+{const PFEIL='<svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM16.5 5H19v14h-2.5z"/></svg>',ZURUECK=PFEIL.replace('<svg','<svg style="transform:scaleX(-1)"');
+all('.sp-skip,#cc [data-m=zurueck],#cc [data-m=vor]',b=>b.innerHTML=/Vorher|Zurück/.test(b.getAttribute('aria-label'))?ZURUECK:PFEIL);
+const stand=b=>b.dataset.l=b.textContent.includes('❚')?'1':'';
+all('.sp-nav .play',b=>{stand(b);new MutationObserver(()=>stand(b)).observe(b,{childList:true})});
+all('.sp-konto .artist',x=>x.insertAdjacentHTML('afterend','<div class="sp-bar"><i></i></div>'));
+setInterval(()=>{if(spiel&&spiel.dauer)all('.sp-bar i',i=>i.style.width=Math.min(100,(spiel.pos+(laeuft?Date.now()-spiel.ab:0))/spiel.dauer*100)+'%')},1000);
+const alt=$('.wetterw');if(alt){const box=alt.cloneNode(false);alt.replaceWith(box);box.onclick=()=>location.href='weather://';
+const WORT=c=>c<1?'Klar':c<3?'Heiter':c<4?'Bewölkt':c<50?'Nebel':c<70?'Regen':c<80?'Schnee':c<95?'Schauer':'Gewitter';
+const lade=async()=>{try{const j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude=53.437&longitude=10.378&timezone=auto&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max&forecast_days=5')).json(),c=j.current,d=j.daily;
+  box.innerHTML=`<div class="o"><b>Geesthacht</b><div>${Math.round(c.temperature_2m)}°</div><span>${WORT(c.weather_code)}</span></div><div class="u5">${d.time.map((t,i)=>`<div>${new Date(t).toLocaleDateString('de-DE',{weekday:'short'})}${symbol(d.weather_code[i],1)}${Math.round(d.temperature_2m_max[i])}°</div>`).join('')}</div>`}catch(e){box.textContent='Wetter nicht erreichbar'}};
+lade();setInterval(lade,900000)}}
+</script>
+<style>#cc .regler{width:100px!important;justify-self:end!important}#cc .regler+.regler{justify-self:start!important}</style>
