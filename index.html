@@ -533,7 +533,7 @@ all('.play',b=>b.onclick=async()=>{if(!lies('sp_refresh'))return anmelden();try{
 (async()=>{const c=new URLSearchParams(location.search).get('code');if(c){history.replaceState(null,'',HIER);try{await token({grant_type:'authorization_code',code:c,redirect_uri:HIER,code_verifier:lies('sp_pruef')})}catch(e){}}ansicht();holen()})();setInterval(holen,5000);
 
 // Gedrückt halten, Karussell, Bearbeiten
-let m=1,druck,zug=null;const passen=()=>{m=Math.min(innerWidth/1133,innerHeight/744);$('#b').style.zoom=m;$('#b').style.scale=Math.min(1.15,innerWidth/(1133*m))+' '+Math.min(1.15,innerHeight/(744*m));document.documentElement.style.setProperty('--m',m)};addEventListener('resize',passen);passen();
+let m=1,druck,zug=null;const hoch=()=>{const k=Math.min(screen.width,screen.height);return innerWidth>innerHeight&&k>=innerHeight&&k-innerHeight<=40?k:innerHeight};const passen=()=>{m=Math.min(innerWidth/1133,hoch()/744);$('#b').style.zoom=m;$('#b').style.scale=Math.min(1.15,innerWidth/(1133*m))+' '+Math.min(1.15,hoch()/(744*m));document.body.style.height=hoch()+'px';document.documentElement.style.setProperty('--m',m)};addEventListener('resize',passen);passen();
 const w=$('#w'),kar=$('#kar'),edit=()=>document.body.classList.contains('edit');
 let seite=0,start=null,offen=0;
 // Nur der innere Bereich (Oval in der Mitte) greift eine Kachel, der Rand gehört dem Karussell
@@ -998,3 +998,8 @@ const lade=async()=>{try{const j=await(await fetch('https://api.open-meteo.com/v
 lade();setInterval(lade,900000)}}
 </script>
 <style>#cc .regler{width:100px!important;justify-self:end!important}#cc .regler+.regler{justify-self:start!important}</style>
+<script>
+/* Restränder nehmen die Farbe der aktuellen Seite an statt Schwarz */
+setInterval(()=>{const f=getComputedStyle(seiten[seite]).backgroundColor,c=f==='rgba(0, 0, 0, 0)'?'#000':f;for(const e of [document.documentElement,document.body])if(e.style.backgroundColor!==c)e.style.backgroundColor=c},300);
+addEventListener('orientationchange',()=>setTimeout(passen,400));addEventListener('load',passen);
+</script>
