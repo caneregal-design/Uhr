@@ -570,7 +570,7 @@ w.addEventListener('touchstart',e=>{if(!e.target.closest('button'))e.preventDefa
 let geblaettert=false;w.addEventListener('click',e=>{if(geblaettert){e.preventDefault();e.stopPropagation();geblaettert=false}},true);
 w.addEventListener('pointerdown',e=>{
   if(edit()){const d=e.target.closest('.k');if(!d)return;const r=d.getBoundingClientRect();
-    zug={d,x:e.clientX,y:e.clientY,p:{...d.p},groesse:e.clientX>r.right-40&&e.clientY>r.bottom-40,breit:r.width/m};zug.groesse=e.clientX>r.right-60*m*ek&&e.clientY>r.bottom-60*m*ek;d.classList.add('zieht');return}
+    zug={d,x:e.clientX,y:e.clientY,p:{...d.p},groesse:e.clientX>r.right-40&&e.clientY>r.bottom-40,breit:r.width/m};zug.groesse=e.clientX>r.right-90*m*ek&&e.clientY>r.bottom-90*m*ek;d.classList.add('zieht');return}
   if(!e.isPrimary&&start&&start.zentrum)return;
   // laufende Bewegung anhalten, damit man die Seite mitten im Gleiten wieder greifen kann
   const jetzt=new DOMMatrix(getComputedStyle(w).transform).m41;w.style.transition='none';w.style.transform=`translateX(${jetzt}px)`;
@@ -590,9 +590,9 @@ addEventListener('pointermove',e=>{
       w.style.transform=`translateX(${pos}px)`}
     else if(start.zentrum==='unten'&&(y<-10||gezogen))ziehen(Math.max(0,Math.min(760,760+y*2)))}
   if(!zug)return;const dx=(e.clientX-zug.x)/(m*ek),dy=(e.clientY-zug.y)/(m*ek),{d,p}=zug,in_=(v,a,b)=>Math.max(a,Math.min(b,v));
-  if(zug.groesse)d.p={...p,b:in_(p.b+dx/ZW,1,8-p.c),h:in_(p.h+dy/ZH,1,5-p.r)};else d.p={...p,c:in_(p.c+dx/ZW,0,8-p.b),r:in_(p.r+dy/ZH,0,5-p.h)};setze(d)});
+  if(zug.groesse){const f=in_(Math.max((p.b+dx/ZW)/p.b,(p.h+dy/ZH)/p.h),Math.max(1/p.b,1/p.h),Math.min((8-p.c)/p.b,(5-p.r)/p.h));d.p={...p,b:p.b*f,h:p.h*f}}else d.p={...p,c:in_(p.c+dx/ZW,0,8-p.b),r:in_(p.r+dy/ZH,0,5-p.h)};setze(d)});
 function ende(e){abbrechen();if(start&&kar.style.visibility!=='visible')bereit=false;
-  if(zug){const d=zug.d;d.classList.remove('zieht');const q=d.p,mitte=(8-Math.round(q.b))/2;q.b=Math.round(q.b);q.h=Math.round(q.h);q.r=Math.round(q.r);q.c=zug.groesse?q.c:Math.abs(q.c-mitte)<.4?mitte:Math.round(q.c);q.c=Math.min(q.c,8-q.b);setze(d);lage[zug.d.dataset.id]=zug.d.p;setz('kacheln3',JSON.stringify(lage));zug=null}
+  if(zug){const d=zug.d;d.classList.remove('zieht');const q=d.p,mitte=(8-Math.round(q.b))/2;const H2=v=>Math.round(v*2)/2;q.b=H2(q.b);q.h=H2(q.h);q.r=H2(q.r);q.c=zug.groesse?q.c:Math.abs(q.c-mitte)<.3?mitte:H2(q.c);q.c=Math.min(q.c,8-q.b);setze(d);lage[zug.d.dataset.id]=zug.d.p;setz('kacheln3',JSON.stringify(lage));zug=null}
   if(start&&e.pointerId===start.id){const st=start,abbruch=e.type==='pointercancel',dx=abbruch?st.lx-st.x:e.clientX-st.x,dy=abbruch?0:e.clientY-st.y,kurzTipp=!abbruch&&!st.achse&&Math.hypot(dx,dy)<12&&Date.now()-st.t<500;
     start=null;w.style.transition='';let ziel=seite;
     if(st.achse==='x'){const lage_=-(st.basis+dx/m)/1133,v=e.timeStamp-st.lt<100?st.v:0;
@@ -606,14 +606,14 @@ addEventListener('pointerup',ende);addEventListener('pointercancel',ende);
 const stopp=()=>{clearTimeout(halte);halte=null;all('.k.drueckt',d=>d.classList.remove('drueckt'))};
 const greifen=(d,x,y,ecke)=>{const r=d.getBoundingClientRect();zug={d,x,y,p:{...d.p},groesse:ecke,breit:r.width/m};d.classList.add('zieht','gehoben')};
 // Tippen neben die Kachel beendet den Modus
-addEventListener('pointerdown',e=>{klickSperre=false;all('.k.frei',d=>{if(!d.contains(e.target))d.classList.remove('frei','gehoben')})},true);
+addEventListener('pointerdown',e=>{klickSperre=false;if(!e.target.closest('.k.frei'))all('.k.frei',d=>d.classList.remove('frei','gehoben'))},true);
 w.addEventListener('pointerdown',e=>{const d=e.target.closest('.k');if(!d||edit())return;
-  if(d.classList.contains('frei')){e.stopPropagation();klickSperre=true;const r=d.getBoundingClientRect();greifen(d,e.clientX,e.clientY,e.clientX>r.right-60*m&&e.clientY>r.bottom-60*m);return}
+  if(d.classList.contains('frei')){e.stopPropagation();klickSperre=true;const r=d.getBoundingClientRect();greifen(d,e.clientX,e.clientY,e.clientX>r.right-90*m&&e.clientY>r.bottom-90*m);return}
   if(!innen(d,e))return;
   ab={x:e.clientX,y:e.clientY};d.classList.add('drueckt');
   halte=setTimeout(()=>{stopp();abbrechen();start=null;w.style.transition='';gehe(seite);klickSperre=true;
     e.target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,clientX:ab.x,clientY:ab.y}));
-    d.classList.add('frei');greifen(d,ab.x,ab.y,false);navigator.vibrate?.(10)},500)},true);
+    d.parentNode.querySelectorAll('.k').forEach(k=>k.classList.add('frei'));greifen(d,ab.x,ab.y,false);navigator.vibrate?.(10)},300)},true);
 addEventListener('pointermove',e=>{if(halte&&Math.hypot(e.clientX-ab.x,e.clientY-ab.y)>10)stopp()},true);
 const los=()=>{stopp();all('.k.gehoben',d=>d.classList.remove('gehoben'))};
 addEventListener('pointerup',los,true);addEventListener('pointercancel',e=>{if(e.isTrusted)los()},true);
@@ -941,11 +941,18 @@ const freiPlatz=d=>{const p=d.p;if(frei(d,p))return p;
     for(let c=0;c<=8-b+.01;c+=.25)for(let r=0;r<=5-h+.01;r+=.25){const q={c,r,b,h},w=Math.hypot(c-p.c,r-p.r);if(w<weit&&frei(d,q)){best=q;weit=w}}
     if(best)return best}};
 const legen=(k,q)=>{k.p={...q};lage[k.dataset.id]=k.p;setze(k);setz('kacheln3',JSON.stringify(lage))};
+const weichen=(d,alt)=>{const rest=[...d.parentNode.querySelectorAll('.k')].filter(o=>o!==d),fest=[d.p],neu=[];
+  for(const o of rest.sort((x,y)=>treffer(d.p,x.p)-treffer(d.p,y.p))){const p=o.p,passt=q=>!fest.some(f=>treffer(q,f))&&(treffer(d.p,p)||true);
+    if(!treffer(p,d.p)){fest.push(p);continue}
+    let best=null,weit=1e9;for(let c=0;c<=8-p.b+.01;c+=.5)for(let r=0;r<=5-p.h+.01;r+=.5){const q={c,r,b:p.b,h:p.h},w=alt&&Math.hypot(c-alt.c,r-alt.r);
+      if(w<weit&&passt(q)&&rest.every(x=>x===o||treffer(x.p,d.p)||!treffer(q,x.p))){best=q;weit=w}}
+    if(!best)return legen(d,freiPlatz(d)||alt);fest.push(best);neu.push([o,best])}
+  neu.forEach(([o,q])=>legen(o,q));legen(d,d.p)};
 let a=null;
 addEventListener('pointerdown',e=>{const d=e.target.closest('.k');a={d,p:d&&{...d.p},x:e.clientX,y:e.clientY,t:Date.now()}},true);
-const ab=e=>{if(!a)return;const {d,p,x,y,t}=a;a=null;const dx=e.clientX-x,flink=document.body.classList.contains('edit')&&Date.now()-t<350&&Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(e.clientY-y);
+const ab=e=>{if(!a)return;const {d,p,x,y,t}=a;a=null;const dx=e.clientX-x,flink=!d&&document.body.classList.contains('edit')&&Date.now()-t<350&&Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(e.clientY-y);
   if(flink){reiter=Math.max(0,Math.min(2,reiter+(dx<0?1:-1)));liste()}
-  if(d)setTimeout(()=>legen(d,flink?p:freiPlatz(d)||p),40)};
+  if(d)setTimeout(()=>weichen(d,p),40)};
 addEventListener('pointerup',ab,true);addEventListener('pointercancel',e=>{if(e.isTrusted)ab(e)},true)}
 /* Seite 3 einmalig neu ausrichten: Uhr mittig über dem Player */
 if(!lies('raster3')){const neu={uhr4:{c:0,r:0,b:4,h:2.5},spotify:{c:0,r:2.5,b:4,h:2.5},datum:{c:4,r:0,b:4,h:2},kalender:{c:4,r:2,b:4,h:3}};
@@ -1009,7 +1016,16 @@ setInterval(()=>{const f=getComputedStyle(seiten[seite]).backgroundColor,c=f==='
 addEventListener('orientationchange',()=>setTimeout(passen,400));addEventListener('load',passen);
 </script>
 <script>
-/* Kurze Anzeige beim Start: Version und gemessene Maße */
-{const d=document.body.appendChild(document.createElement('div'));d.style.cssText='position:fixed;left:50%;bottom:30px;translate:-50% 0;z-index:200;background:#000c;color:#fff;padding:8px 16px;border-radius:20px;font:15px -apple-system,sans-serif;white-space:nowrap;pointer-events:none';
-d.textContent=`Version 8 | Fenster ${innerWidth}×${innerHeight} | Bildschirm ${screen.width}×${screen.height} | genutzt ${Math.round(hoch())} | ${navigator.standalone?'Home-Symbol':'Browser'}`;setTimeout(()=>d.remove(),8000)}
 </script>
+<style>#los{display:none;position:fixed;right:22px;top:14px;z-index:40;border:0;border-radius:20px;padding:9px 20px;font:600 16px -apple-system,sans-serif;color:#fff;background:#0008;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}body:has(.k.frei) #los{display:block}</style>
+<script>document.body.insertAdjacentHTML('beforeend','<button id="los">Fertig</button>')</script>
+<style>
+/* Island in echter Größe zeichnen statt vergrößern (sonst wird das Cover auf dem iPad unscharf) */
+#insel{zoom:2;top:4px}#insel.da{scale:1}
+#insel .zu{padding-left:5px}#insel .zu .bild{width:24px;height:24px;border-radius:6px}
+</style>
+<style>
+/* Island: echt in doppelter Größe zeichnen statt hochskalieren (scharf); Cover eckig mit runden Ecken */
+#insel{zoom:2;top:4px}#insel.da{scale:1}
+#insel .zu{padding-left:6px}#insel .zu .bild{width:24px;height:24px;border-radius:6px}
+</style>
