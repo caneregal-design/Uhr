@@ -848,9 +848,10 @@ function sicht(x=new DOMMatrix(getComputedStyle(w).transform).m41){const d=Math.
   I.style.pointerEvents=teil&&s<.6?'none':'';if(teil)I.classList.remove('auf')}
 const IM=new MutationObserver(()=>{const hoch=$('#cc').classList.contains('an')||$('#cc').style.visibility==='visible'||glas.classList.contains('an')||(glas.style.visibility==='visible'&&new DOMMatrix(glas.style.transform).m42<720);
   $('#b').classList.toggle('zentrum',hoch);if(hoch)I.classList.remove('auf')});for(const e of [glas,$('#cc')])IM.observe(e,{attributes:true,attributeFilter:['class','style']});
-function inselZeigen(){if(laeuft)zuletzt=Date.now();
+let liefZuvor=false;
+function inselZeigen(){if(laeuft)zuletzt=Date.now();if(laeuft&&!liefZuvor)window.inselWeg=false;liefZuvor=!!laeuft;
   // nach Pause noch 30 s stehen lassen, damit man weiterspielen kann
-  const da=!!spiel&&(DEMO||spiel.gast||!!lies('sp_refresh'))&&(laeuft||Date.now()-zuletzt<30000||I.classList.contains('auf'))&&!(window.inselWeg&&!laeuft);if(laeuft)window.inselWeg=false;
+  const da=!!spiel&&(DEMO||spiel.gast||!!lies('sp_refresh'))&&(laeuft||Date.now()-zuletzt<30000||I.classList.contains('auf'))&&!window.inselWeg;
   I.classList.toggle('da',da);sicht();I.classList.toggle('hell',seiten[seite].classList.contains('hellgrund'));if(!da){I.classList.remove('auf');return}
   if(stand!==String(laeuft)){stand=String(laeuft);all('#insel [data-a=play]',b=>b.innerHTML=laeuft?PAUSE:PLAY)}
   all('#insel .bild',e=>e.style.backgroundImage=spiel.cover?`url("${spiel.cover}")`:'linear-gradient(135deg,#ff5f6d,#845ec2)');
@@ -863,10 +864,9 @@ async function befehl(weg,art){if(DEMO)return;try{await api(weg,art)}catch(e){}s
 I.addEventListener('pointerdown',e=>{gehalten=false;if(I.classList.contains('auf'))return wach();halte=setTimeout(()=>{gehalten=true;(window.inselVereinen||(f=>f()))(()=>{I.classList.add('auf');navigator.vibrate?.(10);wach();inselZeigen()})},450)});
 for(const n of ['pointerup','pointercancel','pointerleave'])I.addEventListener(n,()=>clearTimeout(halte));
 /* nach links wischen blendet die Island aus, solange nichts läuft */
-{let x=null;I.addEventListener('pointerdown',e=>x=e.clientX);
-I.addEventListener('pointermove',e=>{if(x===null||laeuft||e.clientX-x>-40)return;x=null;clearTimeout(halte);window.inselWeg=true;I.classList.remove('auf');inselZeigen()});
-for(const n of ['pointerup','pointercancel'])I.addEventListener(n,()=>x=null);
-addEventListener('click',e=>{if(e.target.closest('.play,[data-m=play]')&&!I.contains(e.target)){window.inselWeg=false;setTimeout(inselZeigen,900)}},true)}
+window.musikInsel={weg(){window.inselWeg=true;I.classList.remove('auf');inselZeigen()},
+  her(){if(!spiel)return false;window.inselWeg=false;zuletzt=Date.now();inselZeigen();return I.classList.contains('da')}};
+{addEventListener('click',e=>{if(e.target.closest('.play,[data-m=play]')&&!I.contains(e.target)){window.inselWeg=false;setTimeout(inselZeigen,900)}},true)}
 I.addEventListener('click',e=>{const b=e.target.closest('button');if(gehalten){gehalten=false;return}if(!b)return;const a=b.dataset.a;
   if(a==='play'){if(spiel.gast)gastPlayer.togglePlay();else if(DEMO){spiel.pos=position();spiel.ab=Date.now();laeuft=!laeuft}else $('#w .play').click()}
   else{if(DEMO){spiel.pos=0;spiel.ab=Date.now()}befehl(a==='vor'?'/next':'/previous','POST')}setTimeout(inselZeigen,50)});
@@ -1347,7 +1347,7 @@ const zeigeGross=k=>{if(!k.isConnected){fuerGross=false;return}
   ['pointerdown','pointerup','touchstart','touchend'].forEach(t=>g.addEventListener(t,e=>e.stopPropagation()));
   g.onclick=e=>{e.stopPropagation();
     if(e.target.closest('.p')){$('#tmlauf').click();male()}
-    else if(e.target.closest('.x')){if(uhr)$('#tmab').click();grossZu();setTimeout(()=>{k.remove();platz()},300)}
+    else if(e.target.closest('.x')){if(uhr)$('#tmab').click();k.tot=true;grossZu();setTimeout(()=>{k.remove();platz()},300)}
     else{grossZu(true);k.click()}};
   const z=g.z=massK(),I=pille(),von=I?inselMass():k.getBoundingClientRect(),w=Math.min(innerWidth-16,680*z),ziel={left:(innerWidth-w)/2,top:von.top,width:w,height:124*z};
   g.style.zoom=z;Object.assign(g.style,form_(ziel,62,z));if(I)I.style.visibility='hidden';
@@ -1368,10 +1368,28 @@ const ziffern=(el,neu)=>{if(el.textContent===neu)return;const gleich=el.children
     b.animate([{opacity:.2,translate:'0 -6px',filter:'blur(3px)'},{opacity:1,translate:'0 0',filter:'blur(0)'}],220)})};
 const teilen=k=>{if(k.previousElementSibling)k.animate([{translate:'-60px 0'},{translate:'0 0'}],{duration:420,easing:'cubic-bezier(.3,1.25,.45,1)'});
   else if($('#insel')?.classList.contains('da'))m=1};
+/* Wischen auf der Island: nach links schließt, nach rechts holt das zuletzt Geschlossene zurück */
+{const fort=[],zone=document.body.appendChild(document.createElement('div'));let g=null,sperre=0;
+  zone.id='holzone';zone.style.cssText='position:fixed;z-index:898;touch-action:none;display:none';
+  const zu=h=>{if(h.k){const k=h.k;k.animate([{translate:'0 0',opacity:1},{translate:'-70px 0',opacity:0}],{duration:180,fill:'forwards'}).onfinish=e=>{e.target.cancel();k.remove();fort.push(k);platz()}}
+    else if(h.isl){window.musikInsel.weg();fort.push('musik')}};
+  const her=()=>{while(fort.length){const x=fort.pop();
+    if(x==='musik'){if(!pille()&&window.musikInsel.her())return}
+    else if(!x.tot&&!x.isConnected){D.appendChild(x);x.style.opacity='';platz();teilen(x);return}}};
+  addEventListener('pointerdown',e=>{const k=e.target.closest?.('#dock button'),isl=e.target.closest?.('#insel.da:not(.auf)');
+    g=k||isl||e.target===zone?{x:e.clientX,y:e.clientY,id:e.pointerId,k,isl}:null;sperre=0},true);
+  addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(Math.abs(dx)<35||Math.abs(dx)<Math.abs(dy)*1.3)return;const h=g;g=null;sperre=Infinity;
+    (h.k||h.isl)?.dispatchEvent(new PointerEvent('pointercancel'));dx<0?zu(h):her()},true);
+  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(!e.isTrusted)return;g=null;if(sperre===Infinity)sperre=performance.now()+80},true);
+  addEventListener('click',e=>{if(performance.now()<sperre){e.stopImmediatePropagation();e.preventDefault()}},true);
+  // ist oben nichts mehr zu sehen, bleibt die Stelle trotzdem wischbar
+  setInterval(()=>{const an=fort.length&&!pille()&&!D.firstChild&&!gross&&!$('#tm').classList.contains('an')&&!$('#b').classList.contains('zentrum');
+    const {K,top,mitte}=geo();Object.assign(zone.style,{display:an?'block':'none',left:mitte-156*K+'px',top:top+'px',width:312*K+'px',height:64*K+'px'})},200)}
 const fenster=(el,offen,zeigen,verstecken,farbe,text,griff)=>{let y0=null,x0=0,dy=0,knopf=null,gewischt=0,r=1,fliegt=false,finger=null,warte=0,jetzt=null,soll=null,takt=0,spur=[];
   const balken=el.appendChild(document.createElement('div'));balken.className='balken';balken.setAttribute('role','button');balken.setAttribute('aria-label','Nach oben wischen zum Minimieren');balken.tabIndex=0;
   balken.addEventListener('click',e=>e.stopPropagation());
-  const weg=()=>{if(gross&&gross.knopf===knopf)grossZu(true);knopf?.remove();knopf=null;platz()};
+  const weg=()=>{if(gross&&gross.knopf===knopf)grossZu(true);if(knopf)knopf.tot=true;knopf?.remove();knopf=null;platz()};
   const zurueck=()=>{for(const n of ['transition','transform','transformOrigin','opacity','borderRadius','willChange','filter'])el.style[n]=''};
   const voll=()=>[el.offsetWidth/2,el.offsetHeight/2,1];
   const male=()=>{const [cx,cy,s]=jetzt,W=el.offsetWidth,H=el.offsetHeight;
@@ -1395,7 +1413,7 @@ const fenster=(el,offen,zeigen,verstecken,farbe,text,griff)=>{let y0=null,x0=0,d
     const a=spur[0],b=spur[spur.length-1],frisch=a&&b&&b[0]>a[0]&&e.timeStamp-b[0]<90,tempo=i=>frisch?klemm((b[i]-a[i])/(b[0]-a[0]),-3,3):0,v=tempo(1);
     if(e.type==='pointercancel'||(dy<90&&!(v>.5&&dy>30))||(v<-.5&&dy<el.offsetHeight*.25)){
       el.style.transition='transform .42s cubic-bezier(.32,1.15,.4,1),border-radius .42s';el.style.transform='';el.style.borderRadius='';dunst(0);warte=setTimeout(zurueck,430);return}
-    knopf?.remove();const k=knopf=D.appendChild(document.createElement('button'));k.setAttribute('aria-label','App öffnen');halten(k);if(farbe==='#f57c00'){k.classList.toggle('lauf',el.classList.contains('lauf'))}
+    if(knopf)knopf.tot=true;knopf?.remove();const k=knopf=D.appendChild(document.createElement('button'));k.setAttribute('aria-label','App öffnen');halten(k);if(farbe==='#f57c00'){k.classList.toggle('lauf',el.classList.contains('lauf'))}
     k.innerHTML=farbe==='#f57c00'?'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span></span>':'<i></i><span></span>';
     ziffern(k.lastChild,text());k.style.opacity='0';platz();
     const [cx,cy,s]=jetzt||voll(),W=el.offsetWidth,H=el.offsetHeight;
