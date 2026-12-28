@@ -843,7 +843,7 @@ if(DEMO){spiel={titel:'Beispielsong',artist:'Beispielkünstler',cover:'',pos:740
 const position=()=>spiel?Math.min(spiel.dauer,spiel.pos+(laeuft?Date.now()-spiel.ab:0)):0;
 // Seite 3 hat den Player: dorthin blurrt die Island weg, von dort blurrt sie hervor. Größe bleibt, folgt dem Finger
 function sicht(x=new DOMMatrix(getComputedStyle(w).transform).m41){const d=Math.abs(-x/1133-2),s=Math.max(0,Math.min(1,(d-.25)/.65)),teil=s<1&&I.classList.contains('da');
-  for(const e of [I,$('#brille')]){e.style.opacity=teil?s:'';e.style.filter=teil&&e===I?`blur(${((1-s)*18).toFixed(1)}px)`:'';e.style.transition=teil?'none':''}
+  for(const e of [I,$('#brille')]){e.style.opacity=teil?s:'';e.style.filter=teil&&e===I?`blur(${((1-s)*18).toFixed(1)}px)`:'';e.style.transition=teil?'opacity .4s ease-out,filter .4s ease-out':''}
   I.style.pointerEvents=teil&&s<.6?'none':'';if(teil)I.classList.remove('auf')}
 const IM=new MutationObserver(()=>{const hoch=$('#cc').classList.contains('an')||$('#cc').style.visibility==='visible'||glas.classList.contains('an')||(glas.style.visibility==='visible'&&new DOMMatrix(glas.style.transform).m42<720);
   $('#b').classList.toggle('zentrum',hoch);if(hoch)I.classList.remove('auf')});for(const e of [glas,$('#cc')])IM.observe(e,{attributes:true,attributeFilter:['class','style']});
@@ -1252,7 +1252,7 @@ addEventListener('click',e=>{if(e.target.closest('a[data-timer]')){e.preventDefa
 /* Timer und Musik-Island als ein System: jedes Bild neu gesetzt, nichts springt */
 let m=0,vereint=0,warAuf=0,vorher=0,klein=null,fuerGross=false;
 const hals=document.body.appendChild(document.createElement('div'));hals.style.cssText='position:fixed;z-index:900;background:#000;pointer-events:none;display:none';
-window.inselVereinen=f=>{if(!D.firstChild)return f();vereint=performance.now()+260;setTimeout(f,240)};
+window.inselVereinen=f=>{if(!D.firstChild)return f();vereint=performance.now()+150;setTimeout(f,130)};
 // Maße aus dem Seitenzoom berechnen: Messen am Bildschirm liefert bei CSS-zoom je nach Browser andere Werte
 const geo=()=>{const B=$('#b'),z=parseFloat(B.style.zoom)||1,[sx,sy=sx]=(B.style.scale||'1').split(' ').map(Number),K=z*Math.min(sx,sy);
   return {z,sx,K,top:(parseFloat(document.body.style.height)||innerHeight)/2-364*z*sy,mitte:document.documentElement.clientWidth/2}};
@@ -1263,9 +1263,9 @@ const lege=(jetzt=performance.now())=>{const I=$('#insel'),ks=[...D.children],k=
   const da=!!I&&I.classList.contains('da'),auf=da&&I.classList.contains('auf'),{z,sx,K,top,mitte}=geo();
   if(auf)warAuf=jetzt;
   // erst trennen, wenn die Musik-Island wieder klein ist
-  const nochGross=da&&!auf&&jetzt-warAuf<420;
+  const nochGross=da&&!auf&&jetzt-warAuf<300;
   const ziel=da&&(auf||fuerGross||jetzt<vereint||nochGross)?1:0;
-  const dt=Math.min(50,jetzt-vorher||16);vorher=jetzt;m+=(ziel-m)*(1-Math.exp(-dt/70));if(Math.abs(ziel-m)<.01)m=ziel;
+  const dt=Math.min(50,jetzt-vorher||16);vorher=jetzt;m+=(ziel-m)*(1-Math.exp(-dt/40));if(Math.abs(ziel-m)<.01)m=ziel;
   const p=da?1-Math.max(0,Math.min(1,+getComputedStyle(I).opacity)):1,q=p*p*(3-2*p),e=m*m*(3-2*m)*(1-q),n=ks.length,
     schub=da?n*37*K*(1-q)*(1-e):0;
   if(I){I.style.marginLeft=da?-schub/(2*z*sx)+'px':'';
@@ -1280,7 +1280,7 @@ const lege=(jetzt=performance.now())=>{const I=$('#insel'),ks=[...D.children],k=
   const zwischen=q>=.02&&q<.98;
   k.style.width=zwischen?mix(64,312,q)+'px':'';k.style.padding=zwischen?`0 ${mix(13,20,q)}px 0 ${mix(13,12,q)}px`:'';k.style.justifyContent=zwischen?'space-between':'';
   const sp=k.querySelector('span');if(sp){sp.style.display=zwischen&&q>.45?'inline':'';sp.style.opacity=zwischen?klemm((q-.45)*2):e?klemm(1-e*1.4):''}
-  k.style.boxShadow=e>0||zwischen||da?'none':'';
+  k.style.boxShadow=e>0||zwischen||(da&&q<.5)?'none':'';
   // flüssiger Steg zwischen den beiden runden Enden
   const R=32*K,c1=rechts-R,d=x+R-c1,luecke=d-2*R;
   if(da&&e>0&&d>2&&luecke<18*K){const w=R*klemm((18*K-luecke)/(28*K),0,.94),a=2*(R-w);
@@ -1322,7 +1322,7 @@ const fliegen=(el,k,von,rein,fertig,v=[0,0])=>{const W=el.offsetWidth,H=el.offse
 let gross=null;
 const BL='blur(12px)',feder='cubic-bezier(.3,1.3,.45,1)';
 const form_=(r,h,z)=>({left:r.left/z+'px',top:r.top/z+'px',width:r.width/z+'px',height:r.height/z+'px',borderRadius:h+'px'});
-const massK=()=>parseFloat($('#dock').style.scale)||1,pille=()=>{const I=$('#insel');return I&&I.classList.contains('da')?I:null};
+const massK=()=>parseFloat($('#dock').style.scale)||1,pille=()=>{const I=$('#insel');return I&&I.classList.contains('da')&&I.style.opacity!=='0'?I:null};
 let oeffnet=0;
 const grossZu=sofort=>{clearTimeout(oeffnet);const g=gross;if(!g){fuerGross=false;return}gross=null;clearInterval(g.takt);
   const k=g.knopf,fertig=()=>{g.remove();k.style.visibility='';const I=$('#insel');if(I)I.style.visibility='';fuerGross=false};
@@ -1332,7 +1332,7 @@ const grossZu=sofort=>{clearTimeout(oeffnet);const g=gross;if(!g){fuerGross=fals
   g.animate([{left:c.left,top:c.top,width:c.width,height:c.height,borderRadius:c.borderRadius},form_(ende,32,z)],{duration:300,easing:'cubic-bezier(.32,.9,.35,1)',fill:'forwards'}).onfinish=fertig};
 const grossAuf=k=>{grossZu(true);
   // läuft Musik: erst verschmelzen, dann groß werden
-  if(pille()){fuerGross=true;oeffnet=setTimeout(()=>zeigeGross(k),280)}else zeigeGross(k)};
+  if(pille()){fuerGross=true;oeffnet=setTimeout(()=>zeigeGross(k),150)}else zeigeGross(k)};
 const zeigeGross=k=>{if(!k.isConnected){fuerGross=false;return}
   const g=gross=document.body.appendChild(document.createElement('div'));g.id='gross';g.knopf=k;
   const uhr=!!k.querySelector('svg');
@@ -1358,6 +1358,11 @@ const halten=k=>{let t=0,lang=false;const los=()=>{clearTimeout(t);k.style.scale
   k.addEventListener('click',e=>{if(lang){lang=false;e.stopImmediatePropagation()}},true);
   k.oncontextmenu=e=>e.preventDefault()};
 /* Zweite Aktivität: löst sich mit flüssigem Steg von der Island ab (wie in Apples Video) */
+// jede Ziffer einzeln, damit nur die geänderte animiert
+const ziffern=(el,neu)=>{if(el.textContent===neu)return;const gleich=el.children.length===neu.length;
+  if(!gleich)el.replaceChildren(...[...neu].map(c=>{const b=document.createElement('b');b.style.cssText='display:inline-block;font-weight:inherit;white-space:pre';b.textContent=c;return b}));
+  else [...el.children].forEach((b,i)=>{if(b.textContent===neu[i])return;b.textContent=neu[i];
+    b.animate([{opacity:.2,translate:'0 -6px',filter:'blur(3px)'},{opacity:1,translate:'0 0',filter:'blur(0)'}],220)})};
 const teilen=k=>{if(k.previousElementSibling)k.animate([{translate:'-60px 0'},{translate:'0 0'}],{duration:420,easing:'cubic-bezier(.3,1.25,.45,1)'});
   else if($('#insel')?.classList.contains('da'))m=1};
 const fenster=(el,offen,zeigen,verstecken,farbe,text,griff)=>{let y0=null,x0=0,dy=0,knopf=null,gewischt=0,r=1,fliegt=false,finger=null,warte=0,jetzt=null,soll=null,takt=0,spur=[];
@@ -1389,7 +1394,7 @@ const fenster=(el,offen,zeigen,verstecken,farbe,text,griff)=>{let y0=null,x0=0,d
       el.style.transition='transform .42s cubic-bezier(.32,1.15,.4,1),border-radius .42s';el.style.transform='';el.style.borderRadius='';dunst(0);warte=setTimeout(zurueck,430);return}
     knopf?.remove();const k=knopf=D.appendChild(document.createElement('button'));k.setAttribute('aria-label','App öffnen');halten(k);if(farbe==='#f57c00'){k.classList.toggle('lauf',el.classList.contains('lauf'))}
     k.innerHTML=farbe==='#f57c00'?'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span></span>':'<i></i><span></span>';
-    k.lastChild.textContent=text();k.style.opacity='0';platz();
+    ziffern(k.lastChild,text());k.style.opacity='0';platz();
     const [cx,cy,s]=jetzt||voll(),W=el.offsetWidth,H=el.offsetHeight;
     fliegt=true;fliegen(el,k,ecken(cx,cy,W*s,H*s),true,()=>{verstecken();zurueck();fliegt=false;platz();teilen(k)},[tempo(2),tempo(3)]);
     k.onclick=()=>{if(fliegt)return;fliegt=true;zeigen();const w=el.offsetWidth,h=el.offsetHeight;
@@ -1397,7 +1402,7 @@ const fenster=(el,offen,zeigen,verstecken,farbe,text,griff)=>{let y0=null,x0=0,d
   balken.addEventListener('keydown',e=>{if(e.key==='Enter'){y0=0;gewischt=1;dy=99;spur=[];jetzt=voll();ende(e)}});
   el.addEventListener('pointerup',ende,true);el.addEventListener('pointercancel',ende,true);
   el.addEventListener('click',e=>{if(gewischt){gewischt=0;e.stopImmediatePropagation();e.preventDefault()}},true);
-  setInterval(()=>{if(knopf&&!fliegt){if(offen())weg();else{const z=knopf.lastChild,neu=text();if(z.textContent!==neu){z.textContent=neu;z.animate([{opacity:.2,translate:'0 -6px',filter:'blur(3px)'},{opacity:1,translate:'0 0',filter:'blur(0)'}],220)}if(farbe==='#f57c00')knopf.classList.toggle('lauf',el.classList.contains('lauf'))}}platz()},300)};
+  setInterval(()=>{if(knopf&&!fliegt){if(offen())weg();else{const z=knopf.lastChild,neu=text();ziffern(z,neu);if(farbe==='#f57c00')knopf.classList.toggle('lauf',el.classList.contains('lauf'))}}platz()},300)};
 const T=$('#tm'),M=$('#med');
 fenster(T,()=>T.classList.contains('an'),()=>{T.classList.add('an');dispatchEvent(new Event('resize'))},()=>T.classList.remove('an'),'#f57c00',
   ()=>$('#tmz').textContent,z=>!z.closest('.tms,#tmstopp')&&!T.classList.contains('klingelt'));
