@@ -606,7 +606,7 @@ addEventListener('pointerup',ende);addEventListener('pointercancel',ende);
 const stopp=()=>{clearTimeout(halte);halte=null;all('.k.drueckt',d=>d.classList.remove('drueckt'))};
 const greifen=(d,x,y,ecke)=>{const r=d.getBoundingClientRect();zug={d,x,y,p:{...d.p},groesse:ecke,breit:r.width/m};d.classList.add('zieht','gehoben')};
 // Tippen neben die Kachel beendet den Modus
-addEventListener('pointerdown',e=>{klickSperre=false;if(!e.target.closest('.k.frei'))all('.k.frei',d=>d.classList.remove('frei','gehoben'))},true);
+addEventListener('pointerdown',e=>{klickSperre=false;if(!e.target.closest('.k.frei,#plus,#galerie'))all('.k.frei',d=>d.classList.remove('frei','gehoben'))},true);
 w.addEventListener('pointerdown',e=>{const d=e.target.closest('.k');if(!d||edit())return;
   if(d.classList.contains('frei')){e.stopPropagation();klickSperre=true;const r=d.getBoundingClientRect();greifen(d,e.clientX,e.clientY,e.clientX>r.right-90*m&&e.clientY>r.bottom-90*m);return}
   if(!innen(d,e))return;
@@ -686,10 +686,10 @@ function liste(){const n=seite,key=['blatt','stil','farbe'][reiter];[...$('#tabs
   l.forEach((o,i)=>{const d=box.appendChild(document.createElement('div')),v=key==='farbe'&&n===2&&(stil[n]||{}).farbe==='Original'?'Smaragd':(stil[n]||{})[key];d.className=(v?v===o.name:i===0)?'an':'';d.innerHTML='<i></i>'+o.name;const c=d.firstChild;
     if(o.bg)c.style.background=`radial-gradient(circle,${o.sk} 0 5px,${o.zg} 6px 13px,${o.bg} 14px)`;else c.textContent=o.name[0];
     d.onclick=()=>{stil[n]={...stil[n],[key]:o.name};anwenden(n);[...box.children].forEach(x=>x.classList.toggle('an',x===d))}})}
-function editor(n){sicherung=JSON.stringify([stil[n]||{},seiten[n].querySelectorAll('.k').length?[...seiten[n].querySelectorAll('.k')].map(d=>d.p):[]]);
+function editor(n){sicherung=JSON.stringify([stil[n]||{},seiten[n].querySelectorAll('.k').length?[...seiten[n].querySelectorAll('.k')].map(d=>[d.dataset.id,d.p]):[]]);
   ek=Math.min(innerWidth*.6/(1133*m),(innerHeight-190)/(744*m));$('#b').style.transform=`scale(${ek})`;$('#b').style.transition='none';document.body.classList.add('edit');reiter=0;liste()}
 function schluss(sichern){const n=seite,k=[...seiten[n].querySelectorAll('.k')];
-  if(!sichern){const [a,l]=JSON.parse(sicherung);stil[n]=a;anwenden(n);k.forEach((d,i)=>{d.p=l[i];lage[d.dataset.id]=d.p;setze(d)})}
+  if(!sichern){const [a,l]=JSON.parse(sicherung);stil[n]=a;anwenden(n);k.forEach((d,i)=>{d.p=(l.find(x=>x[0]===d.dataset.id)||[0,d.p])[1];lage[d.dataset.id]=d.p;setze(d)})}
   setz('stil',JSON.stringify(stil));setz('kacheln3',JSON.stringify(lage));document.body.classList.remove('edit');ek=1;$('#b').style.transition=$('#b').style.transform='';w.style.transition=''}
 $('#ja').onclick=()=>schluss(true);$('#nein').onclick=()=>schluss(false);
 {let x=null;const T=$('#tabs');T.onpointerdown=e=>{x=e.clientX;T.setPointerCapture(e.pointerId)};T.onpointerup=e=>{if(x===null)return;const dx=e.clientX-x;x=null;
@@ -952,7 +952,7 @@ let a=null;
 addEventListener('pointerdown',e=>{const d=e.target.closest('.k');a={d,p:d&&{...d.p},x:e.clientX,y:e.clientY,t:Date.now()}},true);
 const ab=e=>{if(!a)return;const {d,p,x,y,t}=a;a=null;const dx=e.clientX-x,flink=!d&&document.body.classList.contains('edit')&&Date.now()-t<350&&Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(e.clientY-y);
   if(flink){reiter=Math.max(0,Math.min(2,reiter+(dx<0?1:-1)));liste()}
-  if(d)setTimeout(()=>weichen(d,p),40)};
+  if(d)setTimeout(()=>d.parentNode.classList.contains('s')&&weichen(d,p),40)};
 addEventListener('pointerup',ab,true);addEventListener('pointercancel',e=>{if(e.isTrusted)ab(e)},true)}
 /* Seite 3 einmalig neu ausrichten: Uhr mittig über dem Player */
 if(!lies('raster3')){const neu={uhr4:{c:0,r:0,b:4,h:2.5},spotify:{c:0,r:2.5,b:4,h:2.5},datum:{c:4,r:0,b:4,h:2},kalender:{c:4,r:2,b:4,h:3}};
@@ -1012,7 +1012,7 @@ lade();setInterval(lade,900000)}}
 <style>#cc .regler{width:100px!important;justify-self:end!important}#cc .regler+.regler{justify-self:start!important}</style>
 <script>
 /* Restränder nehmen die Farbe der aktuellen Seite an statt Schwarz */
-setInterval(()=>{const f=getComputedStyle(seiten[seite]).backgroundColor,c=f==='rgba(0, 0, 0, 0)'?'#000':f;for(const e of [document.documentElement,document.body])if(e.style.backgroundColor!==c)e.style.backgroundColor=c},300);
+setInterval(()=>{const f=getComputedStyle(seiten[seite]).backgroundColor,c=document.body.classList.contains('edit')||f==='rgba(0, 0, 0, 0)'?'#000':f;for(const e of [document.documentElement,document.body])if(e.style.backgroundColor!==c)e.style.backgroundColor=c},300);
 addEventListener('orientationchange',()=>setTimeout(passen,400));addEventListener('load',passen);
 </script>
 <script>
@@ -1029,3 +1029,34 @@ addEventListener('orientationchange',()=>setTimeout(passen,400));addEventListene
 #insel{zoom:2;top:4px}#insel.da{scale:1}
 #insel .zu{padding-left:6px}#insel .zu .bild{width:24px;height:24px;border-radius:6px}
 </style>
+<style>
+.weg{display:none;position:absolute;left:0;top:0;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:#d1d1d6;z-index:5;box-shadow:0 2px 8px #0004}
+.weg::after{content:'';position:absolute;left:13px;top:21px;width:20px;height:4px;border-radius:2px;background:#3a3a3c}
+.edit .k .weg,.k.frei .weg{display:block}
+#plus{display:none;position:fixed;left:22px;top:14px;z-index:40;border:0;border-radius:20px;padding:9px 18px;font:600 16px -apple-system,sans-serif;color:#fff;background:#3a3a3ccc}
+body.edit #plus:not(.aus),body:has(.k.frei) #plus:not(.aus){display:block}
+#galerie{display:none;position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:41;width:min(520px,90%);grid-template-columns:1fr 1fr 1fr;gap:10px;padding:18px;border-radius:30px;background:#1c1c1ef2;font:600 15px -apple-system,sans-serif}
+#galerie.an{display:grid}#galerie button{border:0;border-radius:18px;padding:22px 6px;background:#3a3a3c;color:#fff;font:inherit}
+</style>
+<script>
+{const NAMEN={tag:'Wochentag',wetter:'Wetter',gross:'Große Uhr',uhrkachel:'Zifferblatt',uhr3:'Uhr',uhr4:'Analog / Digital',datum:'Datum',kalender:'Kalender',spotify:'Spotify'};
+const lager=document.body.appendChild(document.createElement('div'));lager.style.display='none';
+let wo={};try{wo=JSON.parse(lies('wo'))||{}}catch(e){}
+const alle=[...document.querySelectorAll('.k')];
+const hin=(k,n)=>{(n<0?lager:seiten[n]).appendChild(k);wo[k.dataset.id]=n;setz('wo',JSON.stringify(wo))};
+for(const k of alle){const b=document.createElement('button');b.className='weg';b.setAttribute('aria-label','Widget entfernen');k.appendChild(b);
+  b.onclick=e=>{e.stopPropagation();hin(k,-1)};
+  const n=wo[k.dataset.id];if(n!==undefined){(n<0?lager:seiten[n]).appendChild(k);setze(k)}}
+addEventListener('pointerdown',e=>{if(e.target.closest('.weg'))e.stopPropagation();if(!e.target.closest('#galerie,#plus'))G.classList.remove('an')},true);
+document.body.insertAdjacentHTML('beforeend','<button id="plus">＋ Widget</button><div id="galerie"></div>');
+const G=$('#galerie'),P=$('#plus');
+setInterval(()=>P.classList.toggle('aus',seite>2),300);
+const frei=q=>![...seiten[seite].querySelectorAll('.k')].some(o=>q.c<o.p.c+o.p.b-.01&&o.p.c<q.c+q.b-.01&&q.r<o.p.r+o.p.h-.01&&o.p.r<q.r+q.h-.01);
+function dazu(k){const s=k.std;for(const f of [1,.75,.5]){const b=Math.min(8,s.b*f),h=Math.min(5,s.h*f);
+    for(let r=0;r<=5-h+.01;r+=.5)for(let c=0;c<=8-b+.01;c+=.5){if(!frei({c,r,b,h}))continue;
+      k.p={c,r,b,h};lage[k.dataset.id]=k.p;setz('kacheln3',JSON.stringify(lage));
+      const wackelt=document.querySelector('.k.frei');k.classList.toggle('frei',!!wackelt);hin(k,seite);setze(k);G.classList.remove('an');return}}
+  G.innerHTML='<b style="grid-column:1/-1;color:#fff;text-align:center">Kein Platz auf dieser Seite. Entferne oder verkleinere zuerst ein Widget.</b>'}
+P.onclick=()=>{G.innerHTML='';for(const k of alle){if(k.parentNode===seiten[seite])continue;const b=G.appendChild(document.createElement('button'));b.textContent=NAMEN[k.dataset.id]||k.dataset.id;b.onclick=()=>dazu(k)}
+  if(!G.children.length)G.innerHTML='<b style="grid-column:1/-1;color:#fff;text-align:center">Alle Widgets sind schon auf dieser Seite.</b>';G.classList.toggle('an')}}
+</script>
