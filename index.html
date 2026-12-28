@@ -1060,3 +1060,4 @@ function dazu(k){const s=k.std;for(const f of [1,.75,.5]){const b=Math.min(8,s.b
 P.onclick=()=>{G.innerHTML='';for(const k of alle){if(k.parentNode===seiten[seite])continue;const b=G.appendChild(document.createElement('button'));b.textContent=NAMEN[k.dataset.id]||k.dataset.id;b.onclick=()=>dazu(k)}
   if(!G.children.length)G.innerHTML='<b style="grid-column:1/-1;color:#fff;text-align:center">Alle Widgets sind schon auf dieser Seite.</b>';G.classList.toggle('an')}}
 </script>
+<style>body:has(.k.frei)::after,body.edit::after{content:'Version 10';position:fixed;left:50%;bottom:6px;translate:-50% 0;z-index:50;padding:4px 12px;border-radius:12px;background:#000c;color:#fff;font:13px -apple-system,sans-serif;pointer-events:none}</style>
