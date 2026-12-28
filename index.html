@@ -937,7 +937,7 @@ WAHL[1][1]=['Original','Sanft','Lebendig','Schwarzweiß'];
 {const treffer=(a,b)=>a.c<b.c+b.b-.01&&b.c<a.c+a.b-.01&&a.r<b.r+b.h-.01&&b.r<a.r+a.h-.01;
 const frei=(d,p)=>![...d.parentNode.querySelectorAll('.k')].some(o=>o!==d&&treffer(p,o.p));
 const freiPlatz=d=>{const p=d.p;if(frei(d,p))return p;
-  for(let f=1;f>=.5;f-=.125){const b=p.b*f,h=p.h*f;let best=null,weit=1e9;
+  for(const [b,h] of [[p.b,p.h],[4,2],[2,2]]){let best=null,weit=1e9;
     for(let c=0;c<=8-b+.01;c+=.25)for(let r=0;r<=5-h+.01;r+=.25){const q={c,r,b,h},w=Math.hypot(c-p.c,r-p.r);if(w<weit&&frei(d,q)){best=q;weit=w}}
     if(best)return best}};
 const legen=(k,q)=>{k.p={...q};lage[k.dataset.id]=k.p;setze(k);setz('kacheln3',JSON.stringify(lage))};
@@ -1052,7 +1052,7 @@ document.body.insertAdjacentHTML('beforeend','<button id="plus">＋ Widget</butt
 const G=$('#galerie'),P=$('#plus');
 setInterval(()=>P.classList.toggle('aus',seite>2),300);
 const frei=q=>![...seiten[seite].querySelectorAll('.k')].some(o=>q.c<o.p.c+o.p.b-.01&&o.p.c<q.c+q.b-.01&&q.r<o.p.r+o.p.h-.01&&o.p.r<q.r+q.h-.01);
-function dazu(k){const s=k.std;for(const f of [1,.75,.5]){const b=Math.min(8,s.b*f),h=Math.min(5,s.h*f);
+function dazu(k){const s=k.std;for(const [b,h] of [groesse(s),[4,2],[2,2]]){
     for(let r=0;r<=5-h+.01;r+=.5)for(let c=0;c<=8-b+.01;c+=.5){if(!frei({c,r,b,h}))continue;
       k.p={c,r,b,h};lage[k.dataset.id]=k.p;setz('kacheln3',JSON.stringify(lage));
       const wackelt=document.querySelector('.k.frei');k.classList.toggle('frei',!!wackelt);hin(k,seite);setze(k);G.classList.remove('an');return}}
@@ -1060,4 +1060,24 @@ function dazu(k){const s=k.std;for(const f of [1,.75,.5]){const b=Math.min(8,s.b
 P.onclick=()=>{G.innerHTML='';for(const k of alle){if(k.parentNode===seiten[seite])continue;const b=G.appendChild(document.createElement('button'));b.textContent=NAMEN[k.dataset.id]||k.dataset.id;b.onclick=()=>dazu(k)}
   if(!G.children.length)G.innerHTML='<b style="grid-column:1/-1;color:#fff;text-align:center">Alle Widgets sind schon auf dieser Seite.</b>';G.classList.toggle('an')}}
 </script>
-<style>body:has(.k.frei)::after,body.edit::after{content:'Version 10';position:fixed;left:50%;bottom:6px;translate:-50% 0;z-index:50;padding:4px 12px;border-radius:12px;background:#000c;color:#fff;font:13px -apple-system,sans-serif;pointer-events:none}</style>
+<style>body:has(.k.frei)::after,body.edit::after{content:'Version 11';position:fixed;left:50%;bottom:6px;translate:-50% 0;z-index:50;padding:4px 12px;border-radius:12px;background:#000c;color:#fff;font:13px -apple-system,sans-serif;pointer-events:none}</style>
+<style>
+.k::before{content:'';position:absolute;inset:6px;border-radius:34px;background:#8080802e!important}
+.k[data-id=uhr4]::before{background:var(--karte,#1e1e1e)!important}
+.sp-an .k[data-id=spotify]::before{background:#121212!important}
+.sp-an .sp-konto{background:none!important}
+.sp-an .k[data-g="4x2"] .sp-konto{flex-direction:row;height:250px!important;gap:18px!important}
+.sp-an .k[data-g="4x2"] .sp-konto .cover{width:220px!important;height:220px!important}
+.sp-an .k[data-g="4x2"] .sp-konto>div:nth-child(2){flex:1!important;width:auto}
+</style>
+<script>
+/* Regel: nur 2x2, 4x2 oder 4x4; die Kachel ist die Widget-Fläche */
+function groesse(p){return [[2,2],[4,2],[4,4]].reduce((a,g)=>Math.abs(g[0]-p.b)+Math.abs(g[1]-p.h)<Math.abs(a[0]-p.b)+Math.abs(a[1]-p.h)?g:a)}
+setze=function(d){const i=d.firstChild;if(!d.classList.contains('zieht')){const [b,h]=groesse(d.p);d.p.b=b;d.p.h=h;d.p.c=Math.max(0,Math.min(d.p.c,8-b));d.p.r=Math.max(0,Math.min(d.p.r,5-h))}
+  const {c,r,b,h}=d.p,B=b*ZW,H=h*ZH;d.dataset.g=b+'x'+h;Object.assign(d.style,{left:c*ZW+'px',top:OBEN+r*ZH+'px',width:B+'px',height:H+'px'});
+  const w=i.offsetWidth,z=i.offsetHeight;if(!w||!z)return;const rand=d.dataset.id==='uhr4'?14:36,k=Math.min((B-rand)/w,(H-rand)/z);i.style.transform=`translate(${(B-w*k)/2}px,${(H-z*k)/2}px) scale(${k})`};
+{const neu={tag:[0,.5,2,2],wetter:[2,.5,2,2],gross:[4,.5,4,4],uhrkachel:[2,.5,4,4],uhr4:[0,.5,2,2],datum:[2,.5,2,2],spotify:[0,2.5,4,2],kalender:[4,.5,4,4]},erst=!lies('raster4');
+document.querySelectorAll('.k').forEach(k=>{const n=neu[k.dataset.id];if(erst&&n){k.p={c:n[0],r:n[1],b:n[2],h:n[3]};lage[k.dataset.id]=k.p}setze(k)});
+if(erst){setz('kacheln3',JSON.stringify(lage));setz('raster4','1')}}
+setInterval(()=>all('.u',u=>{const k=u.closest('.k'),f=getComputedStyle(u).getPropertyValue('--bg').trim();if(k&&f)k.style.setProperty('--karte',f)}),300);
+</script>
